@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+# Excel lock files and personal working copies - never commit real data
+~$*.xlsx
+*.local.xlsx
+data/
+exports/

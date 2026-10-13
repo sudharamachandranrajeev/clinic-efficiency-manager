@@ -1,0 +1,24 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc
+      - run: pip install -e ".[dev]" && pytest -q && clinic-manager build
+      - run: python -m clinic_manager.verify dist/*.xlsx
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.xlsx
+          generate_release_notes: true
