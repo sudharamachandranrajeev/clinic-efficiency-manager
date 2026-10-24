@@ -1,25 +1,76 @@
-# Continence Clinic Efficiency Manager
+<h1 align="center">
+  <br>
+  <a href="https://github.com/sudharamachandranrajeev/clinic-efficiency-manager"><img src="docs/logo.svg" alt="Continence Clinic Efficiency Manager" width="120"></a>
+  <br>
+  Continence Clinic Efficiency Manager
+  <br>
+</h1>
 
-An Excel 2024 clinic manager and statistics tracker for **community continence services in Northern Ireland**.
-Use it to reduce waiting times and book more efficiently.
+<h4 align="center">An Excel 2024 clinic manager and statistics tracker for community continence services in Northern Ireland: reduce waiting times and book more efficiently.</h4>
 
-It tracks **referrals, the waiting list, appointments, cancellations, DNAs, discharges and staff availability**.
-It turns them into a **dashboard of 24 efficiency KPIs** with red / amber / green status and 14 trend charts.
-Everything runs inside Excel with ordinary formulas: **no macros, no add-ins, no internet connection**.
-That means it works on locked-down HSC Trust PCs.
+<p align="center">
+  <img src="https://img.shields.io/badge/version-1.0.0-1C6E7D" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/Excel-2019%20%7C%202021%20%7C%202024%20%7C%20365-217346?logo=microsoftexcel&logoColor=white" alt="Excel">
+  <img src="https://img.shields.io/badge/macros-none-1F3A5F" alt="No macros">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/license-MIT-1C6E7D" alt="MIT licence">
+</p>
 
-| | |
-|---|---|
-| **Blank template** | [`dist/Continence_Clinic_Manager.xlsx`](dist/Continence_Clinic_Manager.xlsx): start here for real use |
-| **Demo** | [`dist/Continence_Clinic_Manager_DEMO.xlsx`](dist/Continence_Clinic_Manager_DEMO.xlsx): 2 years of fictional data to explore |
-| **Requires** | Excel 2019 / 2021 / **2024** / Microsoft 365 (Windows or Mac). Also opens in LibreOffice Calc |
+<p align="center">
+  <a href="#key-features">Key Features</a> •
+  <a href="#how-to-use">How To Use</a> •
+  <a href="#download">Download</a> •
+  <a href="#credits">Credits</a> •
+  <a href="#related">Related</a> •
+  <a href="#license">License</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/hero.png" alt="The efficiency dashboard and the Book Next queue" width="100%">
+</p>
+
+It tracks **referrals, the waiting list, appointments, cancellations, DNAs, discharges and staff availability**, and
+turns them into a **dashboard of 24 efficiency KPIs** with red / amber / green status and 14 trend charts. Everything
+runs inside Excel with ordinary formulas: **no macros, no add-ins, no internet connection**. That means it works on
+locked-down HSC Trust PCs.
 
 > **Information governance:** record a pseudonymised Patient Ref only. Never enter names, dates of birth or H&C numbers.
 > Store the workbook on a Trust-approved network location. See [SECURITY.md](SECURITY.md).
 
----
+## Key Features
 
-## What's inside the workbook
+* **24 KPIs, red / amber / green** – access and waiting, flow and demand, appointments, workforce and outcomes, each against an editable target.
+* **14 trend charts** – 12 months of waiting list, demand vs capacity, waiting times, DNAs and cancellations, staff hours and more.
+* **Report-month and clinic / locality filters** – pick a month and a clinic and every tile and chart updates.
+* **Book Next** – a prioritised booking queue of unbooked patients ordered by target date, with *Overdue* and *Due within 2 weeks* flags.
+* **Trackers that calculate themselves** – status, wait clock, target date, breach flag and wait band are worked out on the Referrals sheet.
+* **Lost capacity made visible** – DNAs, late cancellations and unfilled slots are counted, with their reasons.
+* **Real staffing** – weekly contracted hours, leave, sickness, training, admin/travel and clinics cancelled.
+* **Clinician activity and data-quality checks** on the dashboard.
+* **Transparent** – a KPI Guide sheet with every definition, and a Calc sheet showing every monthly figure behind the dashboard.
+* **No macros, no add-ins, offline** – also opens in LibreOffice Calc.
+* **Generated from one data model** – the workbook, CSV format and future apps stay in step; CSV import/export and an `upgrade` command.
+
+## Screenshots
+
+All figures come from the built-in **fictional** demo dataset.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/dashboard.png" width="420"><br><sub>Dashboard: 24 KPI tiles with RAG status</sub></td>
+    <td align="center"><img src="docs/screenshots/dashboard-trends.png" width="420"><br><sub>Dashboard: 12-month trend charts</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/book-next.png" width="420"><br><sub>Book Next: who gets the next slot</sub></td>
+    <td align="center"><img src="docs/screenshots/referrals.png" width="420"><br><sub>Referrals tracker: teal = type here, grey = calculated</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/screenshots/home.png" width="420"><br><sub>Home: quick start, navigation and headline numbers</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>What's inside the workbook</b></summary>
 
 | Sheet | Purpose |
 |---|---|
@@ -35,7 +86,10 @@ That means it works on locked-down HSC Trust PCs.
 | **KPI Guide** | Definition, target and rationale for every KPI |
 | **Calc** | Transparent calculation engine: every monthly figure behind the dashboard |
 
-### KPIs on the dashboard
+</details>
+
+<details>
+<summary><b>KPIs on the dashboard</b></summary>
 
 | Access & waiting | Flow & demand | Appointments | Workforce & outcomes |
 |---|---|---|---|
@@ -48,6 +102,8 @@ That means it works on locked-down HSC Trust PCs.
 
 Every target is editable on the **Settings** sheet. Definitions are in [docs/KPI_DEFINITIONS.md](docs/KPI_DEFINITIONS.md).
 
+</details>
+
 ### How it improves efficiency
 
 * **Book in the right order.** *Book Next* always shows who should get the next slot, so long waiters aren't missed.
@@ -56,9 +112,9 @@ Every target is editable on the **Settings** sheet. Definitions are in [docs/KPI
 * **Plan around real staffing.** Availability, sickness and admin/travel time show how many clinical hours exist.
 * **Watch the tail.** The longest wait, 52+ week waits and the wait-band chart keep the oldest referrals visible.
 
----
+## How To Use
 
-## Using the workbook (no coding needed)
+### Using the workbook (no coding needed)
 
 1. Download `dist/Continence_Clinic_Manager.xlsx`, save it to your team's secure drive and open it in Excel.
 2. Follow **Home → Quick start**: fill in Settings and Lists, then delete the three EXAMPLE rows.
@@ -67,11 +123,36 @@ Every target is editable on the **Settings** sheet. Definitions are in [docs/KPI
 
 Full guide: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
----
+### Building it from source
 
-## For developers
+The workbook is **generated** from a single data-model file. To build it you'll need [Git](https://git-scm.com),
+[Python](https://www.python.org) 3.10+ and, for the end-to-end tests, [LibreOffice](https://www.libreoffice.org):
 
-The workbook is **generated** from a single data-model file, so the Excel tracker, the CSV format and future apps stay in step.
+```bash
+# Clone this repository (private)
+$ git clone https://github.com/sudharamachandranrajeev/clinic-efficiency-manager
+
+# Go into the repository
+$ cd clinic-efficiency-manager
+
+# Create a virtual environment and install
+$ python -m venv .venv && . .venv/bin/activate
+$ pip install -e ".[dev]"
+
+# Build the blank template and the demo into dist/
+$ clinic-manager build
+```
+
+```bash
+pytest                                   # needs LibreOffice for the end-to-end tests
+clinic-manager export my.xlsx data/      # workbook → CSV
+clinic-manager build --from-csv data/ --out new.xlsx
+clinic-manager upgrade old.xlsx new.xlsx # move data into the latest template
+python -m clinic_manager.verify dist/*.xlsx   # recalculate in LibreOffice and scan for formula errors
+
+# README screenshots (system python3 with LibreOffice's uno module, plus pdftoppm and ImageMagick)
+/usr/bin/python3 tools/screenshots.py dist/Continence_Clinic_Manager_DEMO.xlsx docs/screenshots
+```
 
 ```
 schema/clinic_schema.json   ← tables, columns, formulas, drop-down lists, settings (single source of truth)
@@ -84,30 +165,43 @@ src/clinic_manager/
 tests/                      ← schema checks + end-to-end KPI checks against a Python reference
 ```
 
-```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-clinic-manager build                     # → dist/ template + demo
-pytest                                   # needs LibreOffice for the end-to-end tests
-clinic-manager export my.xlsx data/      # workbook → CSV
-clinic-manager build --from-csv data/ --out new.xlsx
-clinic-manager upgrade old.xlsx new.xlsx # move data into the latest template
-```
+Architecture and design decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Data model:
+[docs/DATA_MODEL.md](docs/DATA_MODEL.md). CI builds both workbooks, runs the tests and scans them for formula errors.
 
-Architecture and design decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Data model: [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
+## Download
 
-## Roadmap
+| | |
+|---|---|
+| **Blank template** | [`dist/Continence_Clinic_Manager.xlsx`](dist/Continence_Clinic_Manager.xlsx): start here for real use |
+| **Demo** | [`dist/Continence_Clinic_Manager_DEMO.xlsx`](dist/Continence_Clinic_Manager_DEMO.xlsx): 2 years of fictional data to explore |
+| **Requires** | Excel 2019 / 2021 / **2024** / Microsoft 365 (Windows or Mac). Also opens in LibreOffice Calc |
 
-1. **v1: Excel workbook** (this release)
-2. **Personal cross-platform app:** an offline HTML app built on the same schema and CSV format. See [app/README.md](app/README.md)
-3. **Open community project:** public repository, contribution workflow and versioned schema
+Tagging a `v*` version also attaches both workbooks to a GitHub release.
 
-Details: [docs/ROADMAP.md](docs/ROADMAP.md). Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+## Credits
 
-## Disclaimer
+This project uses the following open source software:
 
-This is an operational management tool, not a clinical system or medical device. Default targets are local starting points, not official Department of Health NI standards. Confirm the targets that apply to your service with your Trust. The demo data is entirely fictional.
+- [openpyxl](https://openpyxl.readthedocs.io) – builds the workbook
+- [pytest](https://pytest.org) – tests
+- [LibreOffice](https://www.libreoffice.org) – headless recalculation for the end-to-end checks and screenshots
 
-## Licence
+## Related
+
+* [Arogya](https://github.com/sudharamachandranrajeev/arogya) – an open-source, FHIR-native EHR for outpatient and community care with waiting-list, DNA and referral-breach dashboards
+* [docs/ROADMAP.md](docs/ROADMAP.md) – Stage 1 Excel workbook (this release), Stage 2 offline cross-platform app ([app/README.md](app/README.md)), Stage 3 open community project
+* [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md)
+
+### Disclaimer
+
+This is an operational management tool, not a clinical system or medical device. Default targets are local starting
+points, not official Department of Health NI standards. Confirm the targets that apply to your service with your
+Trust. The demo data is entirely fictional.
+
+## License
 
 [MIT](LICENSE)
+
+---
+
+> GitHub [@sudharamachandranrajeev](https://github.com/sudharamachandranrajeev)
