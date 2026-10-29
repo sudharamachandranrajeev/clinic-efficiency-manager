@@ -122,7 +122,7 @@ Pick one of the two files. Open the link, then click the **download** button (or
 ### Step 2 – Save and open it
 
 1. Save the blank workbook to your team's secure shared drive. Give it a clear name, such as
-   `Continence_Clinic_Manager_NHSCT.xlsx`.
+   `Continence_Clinic_Manager_YourTrust.xlsx`.
 2. Open it in Excel.
 3. Excel may show a yellow **Protected View** bar. This appears for any file from the internet.
    Click **Enable Editing**. There are no macros, so no other warning should appear.
