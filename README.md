@@ -285,7 +285,7 @@ tests/                      ← schema checks + end-to-end KPI checks against a 
 
 | Project | What it does |
 | --- | --- |
-| [Arogya](https://github.com/sudharamachandranrajeev/arogya) | An open-source health record for outpatient and community care, with waiting-list, DNA and referral-breach dashboards |
+| [Arogya](https://github.com/sudharamachandranrajeev/arogya-health-records-ehr) | An open-source health record for outpatient and community care, with waiting-list, DNA and referral-breach dashboards |
 
 **Disclaimer:** this is an operational management tool, not a clinical system or medical device.
 The demo data is entirely fictional.
