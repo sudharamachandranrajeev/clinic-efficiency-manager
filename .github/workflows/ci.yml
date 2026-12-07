@@ -9,8 +9,8 @@ jobs:
   test-and-build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install LibreOffice
@@ -23,7 +23,7 @@ jobs:
         run: clinic-manager build
       - name: Verify workbooks have zero formula errors
         run: python -m clinic_manager.verify dist/Continence_Clinic_Manager.xlsx dist/Continence_Clinic_Manager_DEMO.xlsx
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: workbooks
           path: dist/*.xlsx
