@@ -1,0 +1,6 @@
+dist/
+tools/libreoffice/
+tools/_download/
+__pycache__/
+*.egg-info/
+.pytest_cache/

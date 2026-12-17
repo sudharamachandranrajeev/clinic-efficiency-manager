@@ -1,0 +1,269 @@
+{
+  "$comment": "KPI catalogue. 'metric' is the key of the monthly metric in the workbook Calc sheet (see src/clinic_manager/workbook/metrics.py). Targets are LOCAL DEFAULTS. Every team should review them in the Settings sheet. direction: higher = higher is better, lower = lower is better, info = no target (context only). amber = how far past the target a value can be and still count as 'Watch' rather than 'Off target'.",
+  "kpis": [
+    {
+      "id": "wl_total",
+      "name": "Waiting list",
+      "group": "Access & waiting",
+      "unit": "count",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "definition": "Patients referred on or before the as-at date whose wait clock has not stopped (not yet attended a first appointment and not removed/discharged).",
+      "why": "Core measure of unmet demand. Track the trend, not just the level."
+    },
+    {
+      "id": "avg_wait_wks",
+      "name": "Average wait (weeks)",
+      "group": "Access & waiting",
+      "unit": "weeks",
+      "direction": "lower",
+      "target": 9,
+      "amber": 4,
+      "definition": "Mean weeks waited so far by everyone on the waiting list at the as-at date.",
+      "why": "Shows how long the typical patient on the list has already waited."
+    },
+    {
+      "id": "longest_wks",
+      "name": "Longest wait (weeks)",
+      "group": "Access & waiting",
+      "unit": "weeks",
+      "direction": "lower",
+      "target": 26,
+      "amber": 26,
+      "definition": "Weeks waited by the longest-waiting patient on the list at the as-at date.",
+      "why": "Tail waits drive complaints and clinical risk. Book in chronological order within priority."
+    },
+    {
+      "id": "pct_within",
+      "name": "% waiting within target",
+      "group": "Access & waiting",
+      "unit": "pct",
+      "direction": "higher",
+      "target": 0.9,
+      "amber": 0.1,
+      "definition": "Share of the waiting list not yet past its priority target date (Settings > Priorities).",
+      "why": "The default routine target of 13 weeks is a configurable starting point. Confirm the referral-to-treatment target that applies to your service."
+    },
+    {
+      "id": "wl_52",
+      "name": "Waiting 52+ weeks",
+      "group": "Access & waiting",
+      "unit": "count",
+      "direction": "lower",
+      "target": 0,
+      "amber": 5,
+      "definition": "Patients on the waiting list who have waited more than 52 weeks.",
+      "why": "No patient should wait over a year."
+    },
+    {
+      "id": "clearance_wks",
+      "name": "Clearance time (weeks)",
+      "group": "Access & waiting",
+      "unit": "weeks",
+      "direction": "lower",
+      "target": 13,
+      "amber": 5,
+      "definition": "Waiting list ÷ average new patients first seen per week over the rolling window (Settings).",
+      "why": "How long it would take to see everyone on today's list at current throughput, with no new referrals."
+    },
+    {
+      "id": "referrals",
+      "name": "Referrals received",
+      "group": "Flow & demand",
+      "unit": "count",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "definition": "Referrals with a referral date in the month.",
+      "why": "Demand."
+    },
+    {
+      "id": "first_seen",
+      "name": "New patients seen",
+      "group": "Flow & demand",
+      "unit": "count",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "definition": "Referrals whose first attended appointment fell in the month.",
+      "why": "Activity against demand."
+    },
+    {
+      "id": "demand_ratio",
+      "name": "Demand : capacity",
+      "group": "Flow & demand",
+      "unit": "ratio",
+      "direction": "lower",
+      "target": 1.0,
+      "amber": 0.1,
+      "definition": "Referrals received ÷ (new patients seen + removals before being seen) in the month.",
+      "why": "Above 1.0 the waiting list grows."
+    },
+    {
+      "id": "wait_seen_wks",
+      "name": "Wait of patients seen (weeks)",
+      "group": "Flow & demand",
+      "unit": "weeks",
+      "direction": "lower",
+      "target": 13,
+      "amber": 4,
+      "definition": "Average weeks from referral to first attended appointment, for patients first seen in the month.",
+      "why": "The wait patients actually experienced (completed waits)."
+    },
+    {
+      "id": "pct_seen_in_target",
+      "name": "% seen within target",
+      "group": "Flow & demand",
+      "unit": "pct",
+      "direction": "higher",
+      "target": 0.9,
+      "amber": 0.1,
+      "definition": "Share of patients first seen in the month whose first appointment was on or before their priority target date.",
+      "why": "Completed-wait performance against target."
+    },
+    {
+      "id": "discharges",
+      "name": "Discharges",
+      "group": "Flow & demand",
+      "unit": "count",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "definition": "Discharges (including removals before being seen) dated in the month.",
+      "why": "Caseload flow."
+    },
+    {
+      "id": "dna_rate",
+      "name": "DNA rate",
+      "group": "Appointments",
+      "unit": "pct",
+      "direction": "lower",
+      "target": 0.08,
+      "amber": 0.03,
+      "definition": "DNAs ÷ (Attended + DNA) in the month.",
+      "why": "Every DNA is a lost slot. Use SMS/phone reminders and partial booking."
+    },
+    {
+      "id": "pt_cancel_rate",
+      "name": "Patient cancellation rate",
+      "group": "Appointments",
+      "unit": "pct",
+      "direction": "lower",
+      "target": 0.08,
+      "amber": 0.04,
+      "definition": "Appointments cancelled by the patient ÷ all appointments dated in the month.",
+      "why": "Refill cancelled slots from a short-notice list."
+    },
+    {
+      "id": "svc_cancel_rate",
+      "name": "Service cancellation rate",
+      "group": "Appointments",
+      "unit": "pct",
+      "direction": "lower",
+      "target": 0.03,
+      "amber": 0.02,
+      "definition": "Appointments cancelled by the service ÷ all appointments dated in the month.",
+      "why": "Service cancellations add to waits and are within the team's control."
+    },
+    {
+      "id": "late_cancels",
+      "name": "Late cancellations",
+      "group": "Appointments",
+      "unit": "count",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "definition": "Cancellations made with less notice than the Settings threshold.",
+      "why": "Late cancellations are hard to refill."
+    },
+    {
+      "id": "slots_lost",
+      "name": "Slots lost",
+      "group": "Appointments",
+      "unit": "count",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "definition": "DNAs plus patient cancellations not refilled, in the month.",
+      "why": "Capacity wasted. Each lost slot is a patient who could have come off the list."
+    },
+    {
+      "id": "slot_util",
+      "name": "Booked slot utilisation",
+      "group": "Appointments",
+      "unit": "pct",
+      "direction": "higher",
+      "target": 0.9,
+      "amber": 0.05,
+      "definition": "Attended ÷ (Attended + DNA + patient-cancelled slots not refilled).",
+      "why": "Share of booked capacity actually used."
+    },
+    {
+      "id": "staff_avail",
+      "name": "Staff availability",
+      "group": "Workforce & outcomes",
+      "unit": "pct",
+      "direction": "higher",
+      "target": 0.8,
+      "amber": 0.05,
+      "definition": "Available hours (contracted minus leave, sickness, training, other absence) ÷ contracted hours.",
+      "why": "Plan clinic templates around realistic availability."
+    },
+    {
+      "id": "sickness_pct",
+      "name": "Sickness absence",
+      "group": "Workforce & outcomes",
+      "unit": "pct",
+      "direction": "lower",
+      "target": 0.05,
+      "amber": 0.02,
+      "definition": "Sickness hours ÷ contracted hours in the month.",
+      "why": "Local default. Align with your organisation's attendance target."
+    },
+    {
+      "id": "clinics_cancelled",
+      "name": "Clinics cancelled (staffing)",
+      "group": "Workforce & outcomes",
+      "unit": "count",
+      "direction": "lower",
+      "target": 0,
+      "amber": 2,
+      "definition": "Clinic sessions cancelled due to staffing (Staffing sheet), in the month.",
+      "why": "Protect clinic templates. Use cross-cover before cancelling."
+    },
+    {
+      "id": "clin_util",
+      "name": "Clinical time utilisation",
+      "group": "Workforce & outcomes",
+      "unit": "pct",
+      "direction": "higher",
+      "target": 0.65,
+      "amber": 0.1,
+      "definition": "Attended appointment minutes ÷ clinical hours available (Staffing) in the month. Team-wide: most meaningful with Clinic = All.",
+      "why": "How much available clinical time turns into patient contact."
+    },
+    {
+      "id": "new_review",
+      "name": "Review : New ratio",
+      "group": "Workforce & outcomes",
+      "unit": "ratio",
+      "direction": "lower",
+      "target": 3.0,
+      "amber": 1.0,
+      "definition": "Attended review appointments ÷ attended new appointments in the month.",
+      "why": "A high ratio can mean patients are being held on caseload. Check discharge criteria."
+    },
+    {
+      "id": "episode_wks",
+      "name": "Average episode length (weeks)",
+      "group": "Workforce & outcomes",
+      "unit": "weeks",
+      "direction": "lower",
+      "target": 26,
+      "amber": 8,
+      "definition": "Mean weeks from referral to discharge for discharges in the month.",
+      "why": "Long episodes tie up review capacity."
+    }
+  ]
+}
