@@ -17,7 +17,7 @@ The **schema version** (`schema/clinic_schema.json`) changes separately. See doc
 - `python -m clinic_manager.trackers single NEW [OLD...]` builds the single workbook from old tracker files, a Service Impact file or an older single workbook.
 
 ### Fixed
-- `upgrade` and `export` left out any row with a blank first column, such as an appointment with no Appt ID. They now keep every row with something typed in it. Formulas typed in records are copied as their saved values. Text that starts with `=` stays text and never becomes a live formula.
+- `upgrade` and `export` left out any row with a blank first column, such as an appointment with no Appt ID. They now keep every row with something typed in it. Formulas typed in records are copied as their saved values. Text that starts with `=` stays text and never becomes a live formula, and exported CSV files mark such text with an apostrophe so Excel does not run it.
 - Empty months no longer score. Rates, ratios and averages with nothing to measure show "No data" with no colour, and line charts in Excel draw no point (new Chart Data sheet). LibreOffice still draws those months as zero. Before, an empty list scored 100% within target and an empty month could show a green demand ratio.
 - Late cancellations: both workbooks now use one rule. A missing date gives "Unknown" and is not counted as late. Before, the main workbook counted it as late and the tracker did not. Schema 1.1.0.
 - Clinic Service Tracker status now uses both the recent change and the forecast: Act now, Watch, On track, Improving or No data.

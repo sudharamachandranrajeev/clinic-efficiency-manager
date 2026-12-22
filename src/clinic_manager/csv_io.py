@@ -17,7 +17,14 @@ from .workbook.data_sheets import FIRST_ROW, HEADER_ROW
 from .workbook.settings_sheet import (KPI_FIRST, LIST_HEADER_ROW, LIST_ORDER, LIST_ROWS, PRIO_ROWS, SET_FIRST)
 
 
+def _risky(text: str) -> bool:
+    """Excel runs CSV text that starts like this as a formula. (Apostrophes in front are ours, see below.)"""
+    return text.lstrip("'")[:1] in ("=", "+", "-", "@", "\t", "\r")
+
+
 def _to_csv_value(v):
+    if isinstance(v, str) and v and _risky(v):
+        return "'" + v                              # taken off again by _from_csv_value, so nothing is lost
     if isinstance(v, datetime):
         return v.date().isoformat()
     if isinstance(v, date):
@@ -26,6 +33,8 @@ def _to_csv_value(v):
 
 
 def _from_csv_value(v: str, typ: str):
+    if v.startswith("'") and _risky(v):
+        v = v[1:]
     if v == "":
         return ""
     if typ == "date":

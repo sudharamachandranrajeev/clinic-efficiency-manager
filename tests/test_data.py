@@ -1,3 +1,5 @@
+import csv
+
 from clinic_manager.csv_io import read_csv, write_csv
 from clinic_manager.sample_data import generate
 
@@ -22,3 +24,13 @@ def test_csv_round_trip(tmp_path):
         for orig, new in zip(rows, back[name]):
             for k, v in orig.items():
                 assert new[k] == v or (v in ("", None) and new[k] == ""), (name, k, v, new[k])
+
+
+def test_exported_text_cannot_run_as_a_formula(tmp_path):
+    """Excel runs CSV text that starts with = + - or @. Export guards it, and reading it back gives the same text."""
+    notes = ["=1+1", "+44 seen", "- see letter", "@home", "\t=1", "'=quoted", "'plain", "ordinary = text", ""]
+    write_csv({"Referrals": [{"id": f"R{i}", "notes": n} for i, n in enumerate(notes)]}, tmp_path)
+    with (tmp_path / "referrals.csv").open(newline="", encoding="utf-8") as f:
+        raw = [r["notes"] for r in csv.DictReader(f)]
+    assert not [r for r in raw if r[:1] in ("=", "+", "-", "@", "\t")]
+    assert [r["notes"] for r in read_csv(tmp_path)["Referrals"]] == notes
