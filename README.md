@@ -35,17 +35,18 @@ locked-down healthcare PCs.
 
 ## Key Features
 
-* **24 KPIs, red / amber / green** – access and waiting, flow and demand, appointments, workforce and outcomes, each against an editable target.
+* **30 KPIs, red / amber / green** – access and waiting, Northern Ireland waits, flow and demand, appointments, workforce and outcomes, each against an editable target.
 * **14 trend charts** – 12 months of waiting list, demand vs activity, waiting times, DNAs and cancellations, staff hours and more.
 * **Report-month and clinic / locality filters** – pick a month and a clinic and every tile and chart updates.
-* **Book Next** – a prioritised booking queue of unbooked patients ordered by target date, with *Overdue* and *Due within 2 weeks* flags.
+* **Northern Ireland waiting rules** – the waiting clock moves when a patient cancels or misses a first visit, as the access protocol sets out. The wait from the original referral stays visible. One setting turns it off.
+* **Book Next** – a booking queue of unbooked patients: highest priority first, then longest wait, with *Overdue* and *Due within 2 weeks* flags.
 * **Trackers that calculate themselves** – status, wait clock, target date, breach flag and wait band are worked out on the Referrals sheet.
 * **Lost capacity made visible** – DNAs, late cancellations and unfilled slots are counted, with their reasons.
 * **Real staffing** – weekly contracted hours, leave, sickness, training, admin/travel and clinics cancelled.
 * **Clinician activity and data-quality checks** on the dashboard.
 * **Transparent** – a KPI Guide sheet with every definition, and a Calc sheet showing every monthly figure behind the dashboard.
 * **No macros, no add-ins, offline** – also opens in LibreOffice Calc.
-* **Generated from one data model** – the workbook, CSV format and future apps stay in step; CSV import/export and an `upgrade` command.
+* **Generated from one data model** – the workbook, CSV format and future apps stay in step; CSV import/export and an `upgrade` command that keeps your data, Settings and Lists.
 
 <details>
 <summary><b>What's inside the workbook</b></summary>
@@ -53,13 +54,13 @@ locked-down healthcare PCs.
 | Sheet | Purpose |
 |---|---|
 | **Home** | Quick-start steps, navigation, colour key, headline numbers |
-| **Dashboard** | Report-month and clinic selectors, 24 KPI tiles with RAG status, 14 charts, clinician activity, data-quality checks |
-| **Book Next** | Prioritised booking queue: unbooked patients ordered by target date, with *Overdue* and *Due within 2 weeks* flags |
-| **Referrals** | Referral tracker. Status, wait clock, target date, breach flag and wait band are calculated automatically |
+| **Dashboard** | Report-month and clinic selectors, 30 KPI tiles with RAG status, 14 charts, clinician activity, data-quality checks |
+| **Book Next** | Booking queue of unbooked patients: highest priority first, then longest wait, with *Overdue* and *Due within 2 weeks* flags |
+| **Referrals** | Referral tracker. Status, current clock date and why it moved, target date, breach flag and wait band are calculated automatically |
 | **Appointments** | Appointment tracker: outcome (Attended / DNA / Cancelled), reasons, notice given, slots refilled or lost |
 | **Discharges** | Discharge tracker: reason, clinical outcome, episode length, contacts |
 | **Staffing** | Weekly staff tracker: contracted hours, leave, sickness, training, admin/travel, clinics cancelled |
-| **Settings** | Service name, Organisation, KPI targets and RAG margins, priorities and target weeks, wait bands, team |
+| **Settings** | Service name, Organisation, waiting rules, service type, KPI targets and RAG margins, priorities and target weeks, wait bands, team |
 | **Lists** | Every drop-down list (clinics, categories, reasons, and more) |
 | **KPI Guide** | Definition, target and rationale for every KPI |
 | **Calc** | Transparent calculation engine: every monthly figure behind the dashboard |
@@ -78,6 +79,9 @@ locked-down healthcare PCs.
 | % waiting within target | Wait of patients seen | Late cancellations | Clinical time utilisation |
 | Waiting 52+ weeks | % seen within target | Slots lost | Review : New ratio |
 | Clearance time (weeks) | Discharges | Booked slot utilisation | Average episode length |
+
+**Northern Ireland waits & missed visits:** missed new patients, missed reviews, waiting 9 weeks or less, 52+ weeks from referral,
+average wait from referral, patients with a moved clock.
 
 Every target is editable on the **Settings** sheet. Definitions are in [docs/KPI_DEFINITIONS.md](docs/KPI_DEFINITIONS.md).
 
@@ -153,7 +157,7 @@ $ clinic-manager build
 pytest                                   # needs LibreOffice for the end-to-end tests
 clinic-manager export my.xlsx data/      # workbook → CSV
 clinic-manager build --from-csv data/ --out new.xlsx
-clinic-manager upgrade old.xlsx new.xlsx # move data into the latest template
+clinic-manager upgrade old.xlsx new.xlsx # latest template with your data, Settings and Lists
 python -m clinic_manager.verify dist/*.xlsx   # recalculate in LibreOffice and scan for formula errors
 
 # README screenshots (system python3 with LibreOffice's uno module, plus pdftoppm and ImageMagick)

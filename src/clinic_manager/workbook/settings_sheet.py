@@ -16,10 +16,12 @@ STAFF_FIRST, STAFF_ROWS = 7, 30
 PRIO_FIRST, PRIO_ROWS = 7, 4
 BAND_FIRST = 15
 KPI_FIRST = 7
+SET_FIRST = 6
 
 # Which lists live in the bottom block (priorities & staff have their own tables)
 LIST_ORDER = ["locations", "categories", "sources", "age_bands", "modes", "cancel_reasons",
-              "discharge_reasons", "discharge_outcomes", "appt_types", "outcomes", "yes_no", "organisations"]
+              "discharge_reasons", "discharge_outcomes", "appt_types", "outcomes", "yes_no", "organisations",
+              "clock_reasons", "wait_rules", "service_types"]
 
 
 def _section(ws, row, col, text, span=2):
@@ -58,7 +60,7 @@ def build_settings(wb, staff: list[dict], start_month: date) -> None:
 
     # ---- general ----
     _section(ws, 5, 2, "General")
-    r = 6
+    r = SET_FIRST
     for s in schema["settings"]:
         ws.cell(r, 2, s["label"]).font = S.font(10)
         val = s["value"]
@@ -70,7 +72,7 @@ def build_settings(wb, staff: list[dict], start_month: date) -> None:
         c = ws.cell(r, 3, val)
         _input(c, fmt, s.get("locked", False))
         if s.get("list"):
-            dv = DataValidation(type="list", formula1=f"list_{s['list']}", allow_blank=True)
+            dv = DataValidation(type="list", formula1=f"list_{s['list']}", allow_blank=s["list"] == "organisations")
             ws.add_data_validation(dv)
             dv.add(c.coordinate)
         if s.get("help"):
@@ -88,7 +90,8 @@ def build_settings(wb, staff: list[dict], start_month: date) -> None:
         p = schema["priorities"][i] if i < len(schema["priorities"]) else None
         _input(ws.cell(PRIO_FIRST + i, 5, p["name"] if p else None))
         _input(ws.cell(PRIO_FIRST + i, 6, p["target_weeks"] if p else None), "0")
-    ws.cell(PRIO_FIRST + PRIO_ROWS, 5, "Default weeks are a local choice.").font = S.font(8, italic=True, color=S.MUTED)
+    for i, text in enumerate(("Keep the highest priority first.", "Red flag: NI protocol. Others: local choice.")):
+        ws.cell(PRIO_FIRST + PRIO_ROWS + i, 5, text).font = S.font(8, italic=True, color=S.MUTED)
     pe = PRIO_FIRST + PRIO_ROWS - 1
     S.add_name(wb, "prio_name", f"Settings!$E${PRIO_FIRST}:$E${pe}")
     S.add_name(wb, "prio_weeks", f"Settings!$F${PRIO_FIRST}:$F${pe}")
@@ -175,6 +178,32 @@ def build_lists(wb) -> None:
         S.add_name(wb, f"lst_{key}", f"Lists!${L}${LIST_FIRST}:${L}${le}")
     ws.row_dimensions[LIST_HEADER_ROW].height = 30
     ws.freeze_panes = ws.cell(LIST_FIRST, 1)
+
+
+def apply_config(wb, config: dict) -> None:
+    """Write a team's own Settings and Lists over the defaults. Every part is optional:
+
+    settings {key: value}, priorities [(name, weeks)], bands [(label, from weeks)],
+    kpis {KPI id: (better when, target, watch margin)}, lists {key: [values]} (editable lists only).
+    """
+    schema = load_schema()
+    ws = wb["Settings"]
+    for i, s in enumerate(schema["settings"]):
+        if s["key"] in config.get("settings", {}) and not s.get("locked"):
+            ws.cell(SET_FIRST + i, 3).value = config["settings"][s["key"]]
+    for key, first, rows in (("priorities", PRIO_FIRST, PRIO_ROWS), ("bands", BAND_FIRST, len(schema["wait_bands"]))):
+        if config.get(key):
+            for i in range(rows):
+                pair = config[key][i] if i < len(config[key]) else (None, None)
+                ws.cell(first + i, 5).value, ws.cell(first + i, 6).value = pair
+    for i, k in enumerate(load_kpis()):
+        if k["id"] in config.get("kpis", {}):
+            for j, v in enumerate(config["kpis"][k["id"]]):
+                ws.cell(KPI_FIRST + i, 14 + j).value = v
+    for key, values in config.get("lists", {}).items():
+        if schema["lists"][key]["editable"]:
+            for i in range(LIST_ROWS):
+                wb["Lists"].cell(LIST_FIRST + i, 2 + LIST_ORDER.index(key)).value = values[i] if i < len(values) else None
 
 
 def list_cell(key: str, i: int) -> str:

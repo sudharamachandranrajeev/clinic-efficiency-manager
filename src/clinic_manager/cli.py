@@ -3,7 +3,7 @@
   build            build the blank template and the demo workbook into dist/
   build --from-csv DIR --out FILE   build a workbook pre-loaded with CSV data
   export WORKBOOK DIR               export tracker data from a workbook to CSV
-  upgrade OLD.xlsx NEW.xlsx         rebuild a workbook with the latest template, keeping its data
+  upgrade OLD.xlsx NEW.xlsx         rebuild a workbook with the latest template, keeping its data, Settings and Lists
   sample-data DIR                   write the fictional demo dataset as CSV
   docs                              regenerate the data-model and KPI docs from schema/
 """
@@ -13,11 +13,12 @@ import argparse
 from datetime import date
 from pathlib import Path
 
-from .csv_io import read_csv, read_workbook, write_csv
+from .csv_io import read_config, read_csv, read_workbook, write_csv
 from .sample_data import generate
 from .schema import ROOT
 from .workbook import build_workbook
 from .workbook.builder import TEMPLATE_STAFF, _financial_year_start, template_examples
+from .workbook.data_sheets import TooManyRows
 
 
 def _fy_start() -> date:
@@ -57,13 +58,31 @@ def main(argv: list[str] | None = None) -> int:
         print("built", build_workbook(DIST / "Clinic_Efficiency_Manager_DEMO.xlsx", ds.tables(), staff=ds.staff,
                                       report_month=rm or ds.report_month, start_month=DEMO_START, demo=True))
     elif a.cmd == "export":
-        tables, _ = read_workbook(a.workbook)
+        notes: list[str] = []
+        tables, _ = read_workbook(a.workbook, notes)
         for p in write_csv(tables, a.out_dir):
             print("wrote", p)
+        for n in notes:
+            print("Note:", n)
     elif a.cmd == "upgrade":
-        tables, staff = read_workbook(a.old)
-        print("built", build_workbook(a.new, tables, staff=staff))
-        print("Note: Settings targets and edited lists are not carried over. Re-check the Settings and Lists sheets.")
+        if a.new.resolve() == a.old.resolve():
+            ap.error("the new file must have a different name, so your old file stays as it is")
+        if a.new.exists():
+            ap.error(f"{a.new} already exists, and it may hold records. Nothing was changed. Choose a new file name")
+        notes = []
+        tables, staff = read_workbook(a.old, notes)
+        config, config_notes = read_config(a.old)
+        notes += config_notes
+        try:
+            print("built", build_workbook(a.new, tables, staff=staff, config=config))
+        except TooManyRows as e:
+            ap.error(str(e))
+        print("Copied: records, team, Settings and Lists. Your old file was not changed.")
+        for n in notes:
+            print("Note:", n)
+        if "wait_rules" not in config["settings"]:
+            print("Note: Northern Ireland waiting rules are now on, so some waiting figures will differ from the old file. "
+                  "To go back: Settings > Waiting rules > Referral date only.")
     elif a.cmd == "docs":
         from .docgen import write_docs
         for p in write_docs():

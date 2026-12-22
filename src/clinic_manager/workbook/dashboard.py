@@ -18,6 +18,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from ..schema import load_kpis
 from . import metrics as M
 from . import styles as S
+from .settings_sheet import PRIO_FIRST, PRIO_ROWS
 
 TILE_W, GAP_W = 9.5, 2
 TILES_PER_ROW = 6
@@ -152,7 +153,7 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
         for j in range(3):
             ws.column_dimensions[S.col(c + j)].width = TILE_W
         ws.column_dimensions[S.col(c + 3)].width = GAP_W
-    S.page_fill(ws, 150, LAST_COL + 1)
+    S.page_fill(ws, 160, LAST_COL + 1)
 
     # ---- header band ----
     for r in (2, 3):
@@ -199,12 +200,12 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
     # ---- context & insight lines ----
     ws.merge_cells(start_row=4, start_column=2, end_row=4, end_column=LAST_COL)
     ctx = ws.cell(4, 2, '="Figures for "&TEXT(sel_month,"mmmm yyyy")&"   ·   "&IF(sel_crit="*","All clinics",sel_loc)'
-                        '&"   ·   Waiting list as at "&TEXT(calc_asat,"dd mmm yyyy")&"   ·   Workforce figures are team-wide"')
+                        '&"   ·   Waiting list as at "&TEXT(calc_asat,"dd mmm yyyy")&"   ·   Workforce figures are team-wide   ·   Waiting rules: "&set_wait_rules')
     ctx.font, ctx.alignment = S.font(9, color=S.INK_2), S.align(indent=1)
     ws.row_dimensions[4].height = 20
     ws.merge_cells(start_row=5, start_column=2, end_row=5, end_column=LAST_COL)
     r = M.LAST
-    wl, net, pw, dr, dna = (M.metric_ref(k) for k in ("wl_total", "net_change", "pct_within", "demand_ratio", "dna_rate"))
+    wl, net, pw, dr, dna = (M.metric_ref(k) for k in ("wl_total", "net_change", "pct_within_clock", "demand_ratio", "dna_rate"))
     lost, cl = M.metric_ref("slots_lost"), M.metric_ref("clearance_wks")
     ins = ws.cell(5, 2, f'="Key points:  waiting list "&IF({net}>0,"rose by "&{net},IF({net}<0,"fell by "&ABS({net}),"was unchanged"))'
                         f'&" to "&TEXT({wl},"#,##0")&"  ·  "&IF(ISNUMBER({pw}),TEXT({pw},"0%")&" within target","% within target: no data")'
@@ -239,14 +240,14 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
     charts = [
         _line(line_data, "Waiting list at month end", [("wl_total", SER[0])]),
         _bars(calc, "Demand vs activity: referrals in, new patients seen", [("referrals", SER[0]), ("first_seen", SER[1])]),
-        _line(line_data, "Waiting times (weeks)", [("avg_wait_wks", SER[0]), ("longest_wks", SER[1]), ("wait_seen_wks", SER[2])], "0"),
-        _line(line_data, "% of waiting list within target", [("pct_within", SER[0]), ("target_pct_within", S.MUTED)], "0%", dashed=("target_pct_within",)),
+        _line(line_data, "Waiting times from original referral (weeks)", [("avg_wait_wks", SER[0]), ("longest_wks", SER[1]), ("wait_seen_wks", SER[2])], "0"),
+        _line(line_data, "% within target, from original referral", [("pct_within", SER[0]), ("target_pct_within", S.MUTED)], "0%", dashed=("target_pct_within",)),
         _bars(calc, "Appointment outcomes", [("attended", SER[0]), ("dna", SER[1]), ("pt_cancel", SER[2]), ("svc_cancel", SER[3])], stacked=True),
         _line(line_data, "DNA & cancellation rates", [("dna_rate", SER[0]), ("pt_cancel_rate", SER[1]), ("svc_cancel_rate", SER[2])], "0%"),
         _bars(calc, "Where contracted staff hours went", [("clinical", SER[0]), ("non_clinical", SER[1]), ("al_hrs", SER[2]),
                                                           ("sick_hrs", SER[3]), ("train_hrs", SER[4])], stacked=True, y_fmt="#,##0"),
         _line(line_data, "Utilisation & availability", [("slot_util", SER[0]), ("clin_util", SER[1]), ("staff_avail", SER[2])], "0%"),
-        _snapshot_bar(calc, "Waiting list by time waited (now)", pos["bands"], SER[0], horizontal=False),
+        _snapshot_bar(calc, "Waiting list by weeks on the clock (now)", pos["bands"], SER[0], horizontal=False),
         _snapshot_bar(calc, "Waiting list by clinic / locality (now, all clinics)", pos["wl_location"], SER[0]),
         _snapshot_bar(calc, "Waiting list by category (now)", pos["wl_category"], SER[0]),
         _snapshot_bar(calc, "Cancellation & DNA reasons (12 months)", pos["cancel_reasons"], SER[1]),
@@ -296,10 +297,27 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
         ("Discharges with an unknown Referral ID", 'COUNTIF(dis_category,"Unknown ref")'),
         ("Cancellations / DNAs with no reason", 'COUNTIFS(appt_outcome,"Cancelled*",appt_reason,"")+COUNTIFS(appt_outcome,"DNA",appt_reason,"")'),
         ("Cancellations with no Date Cancelled", 'COUNTIFS(appt_late,"Unknown")'),
+        ("Date Cancelled after the visit, in the future, or over a year before",
+         'COUNTIFS(appt_notice,"<0")+COUNTIFS(appt_notice,">365")+COUNTIFS(appt_notice,">=0",appt_notice,"<=365",appt_cancel_date,">"&TODAY())'),
+        ("Appointments with no Appt ID", 'COUNTIFS(appt_ref,"?*",appt_id,"")'),
         ("Referrals with a priority not in Settings (13 weeks used)",
          'SUMPRODUCT((ref_id<>"")*(ref_priority<>"")*(COUNTIF(prio_name,ref_priority)=0))'),
         ("Referrals missing a priority or clinic", 'COUNTIFS(ref_id,"?*",ref_priority,"")+COUNTIFS(ref_id,"?*",ref_location,"")'),
         ("Staffing rows missing contracted hours", 'COUNTIFS(stf_week,">0",stf_contracted,"")'),
+        ("Hand-set clock: date or reason missing or not valid", 'COUNTIFS(ref_clock_check,"*clock not moved*")'),
+        ("Patient cancelled first visit, no valid date (clock not moved)",
+         'rule_ni*(COUNTIFS(appt_type,"New",appt_outcome,"Cancelled by Patient")-COUNTIFS(appt_type,"New",appt_outcome,"Cancelled by Patient",appt_cancel_date,">0"))'),
+        ("Red flag clock date, but no longer red flag", 'COUNTIFS(ref_clock_check,"*No longer red flag*")'),
+        ("Accepted back: no discharge found, or over 4 weeks", 'COUNTIFS(ref_clock_check,"*Accepted back: check*")'),
+        ("First visit missed or cancelled twice: decision needed", 'COUNTIFS(ref_clock_check,"*Decision needed*")'),
+        ("Therapy: red flag priority used", 'rule_therapy*COUNTIFS(ref_id,"?*",ref_priority,"Red flag")'),
+        ("Therapy: seen, but no valid Treatment Started date",
+         'rule_therapy*(COUNTIFS(ref_first_seen,">0",ref_status,"<>Discharged")-COUNTIFS(ref_first_seen,">0",ref_status,"<>Discharged",ref_treat_start,">0"))'),
+        ("Therapy: Treatment Started before referral, or in future",
+         'rule_therapy*SUMPRODUCT(ISNUMBER(ref_treat_start)*(((ref_treat_start<ref_date)+(ref_treat_start>TODAY()))>0))'),
+        ("Settings: priorities not in order of target weeks (shortest first)",
+         f'rule_ni*SUMPRODUCT((Settings!F{PRIO_FIRST + 1}:F{PRIO_FIRST + PRIO_ROWS - 1}<>"")'
+         f'*(Settings!F{PRIO_FIRST + 1}:F{PRIO_FIRST + PRIO_ROWS - 1}<Settings!F{PRIO_FIRST}:F{PRIO_FIRST + PRIO_ROWS - 2}))'),
     ]
     for i, (label, f) in enumerate(checks):
         rr = hr + i
@@ -331,7 +349,8 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
 def _tile(ws, r, c, k: dict) -> None:
     kid, unit = k["id"], k["unit"]
     fmt = S.TEXT_FORMATS[unit]
-    v, p = M.metric_ref(kid, M.LAST), M.metric_ref(kid, M.PREV)
+    metric = k.get("metric", kid)
+    v, p = M.metric_ref(metric, M.LAST), M.metric_ref(metric, M.PREV)
     dir_, tgt, amb = f"dir_{kid}", f"tgt_{kid}", f"amb_{kid}"
     _box(ws, r, c, r + 3, c + 2, top_color=S.TEAL)
     for rr in range(r, r + 4):
@@ -341,7 +360,7 @@ def _tile(ws, r, c, k: dict) -> None:
     ws.row_dimensions[r + 2].height = 15
     ws.row_dimensions[r + 3].height = 18
 
-    lab = ws.cell(r, c, k["name"])
+    lab = ws.cell(r, c, f'=IF(rule_ni=1,"{k["clock_name"]}","{k["name"]}")' if k.get("clock_name") else k["name"])
     lab.font, lab.alignment = S.font(9, True, S.INK_2), S.align(indent=1, v="bottom")
     val = ws.cell(r + 1, c, f'=IF(ISNUMBER({v}),{v},"–")')
     val.font, val.alignment = S.font(22, True, S.INK), S.align(indent=1)

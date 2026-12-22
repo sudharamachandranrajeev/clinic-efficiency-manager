@@ -12,8 +12,9 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from .schema import input_columns, load_schema
+from .schema import input_columns, load_kpis, load_schema
 from .workbook.data_sheets import FIRST_ROW, HEADER_ROW
+from .workbook.settings_sheet import (KPI_FIRST, LIST_HEADER_ROW, LIST_ORDER, LIST_ROWS, PRIO_ROWS, SET_FIRST)
 
 
 def _to_csv_value(v):
@@ -66,26 +67,168 @@ def read_csv(in_dir: str | Path) -> dict[str, list[dict]]:
     return tables
 
 
-def read_workbook(path: str | Path) -> tuple[dict[str, list[dict]], list[dict]]:
-    """Read input columns (matched by header text) and the team list from a workbook."""
-    wb = load_workbook(path, data_only=False, read_only=True)
+def _is_formula(v) -> bool:
+    return isinstance(v, str) and v.startswith("=")
+
+
+def _some(items, n=10) -> str:
+    items = [str(i) for i in items]
+    return ", ".join(items[:n]) + (f" and {len(items) - n} more" if len(items) > n else "")
+
+
+def read_workbook(path: str | Path, notes: list[str] | None = None) -> tuple[dict[str, list[dict]], list[dict]]:
+    """Read input columns (matched by header text) and the team list from a workbook.
+
+    Every row with something typed in it is kept, even without an ID. A formula becomes its last saved result, because rows
+    can move. Anything the user should look at is added to `notes`.
+    """
+    notes = [] if notes is None else notes
+    books = [load_workbook(path, data_only=d, read_only=True) for d in (False, True)]
+    wb, saved_wb = books
     tables = {}
     for t in load_schema()["tables"]:
-        ws = wb[t["name"]]
-        rows = ws.iter_rows(min_row=HEADER_ROW, values_only=True)
+        name, cols = t["name"], input_columns(t)
+        rows = wb[name].iter_rows(min_row=HEADER_ROW, values_only=True)
         header = list(next(rows))
-        idx = {c["key"]: header.index(c["header"]) for c in input_columns(t) if c["header"] in header}
-        first_key = input_columns(t)[0]["key"]
-        out = []
-        for values in rows:
-            if values[idx[first_key]] in (None, ""):
+        idx = {c["key"]: header.index(c["header"]) for c in cols if c["header"] in header}
+        known = {c["header"] for c in t["columns"]}
+        other = {i: h for i, h in enumerate(header) if h not in (None, "") and h not in known}
+        first = cols[0]
+        out, no_id, formulas, not_copied = [], [], [], set()
+        for r, values in enumerate(rows, start=HEADER_ROW + 1):
+            values = list(values) + [None] * (len(header) - len(values))
+            not_copied |= {i for i in other if values[i] not in (None, "") and not _is_formula(values[i])}
+            rec = {k: ("" if values[i] is None else values[i]) for k, i in idx.items()}
+            if all(v == "" for v in rec.values()):
                 continue
-            out.append({k: (values[i] if values[i] is not None else "") for k, i in idx.items()})
-        tables[t["name"]] = out
-    staff = []
-    ws = wb["Settings"]
-    for name, role, band, wte in ws.iter_rows(min_row=7, max_row=36, min_col=8, max_col=11, values_only=True):
+            if any(_is_formula(v) for v in rec.values()):
+                formulas.append((r, len(out)))
+            if rec.get(first["key"], "") == "":
+                no_id.append(r)
+            out.append(rec)
+        if formulas:
+            want, lost = dict(formulas), []
+            for r, values in enumerate(saved_wb[name].iter_rows(min_row=HEADER_ROW + 1, max_row=formulas[-1][0], values_only=True), start=HEADER_ROW + 1):
+                if r not in want:
+                    continue
+                rec = out[want[r]]
+                for k, i in idx.items():
+                    if _is_formula(rec[k]):
+                        v = values[i] if i < len(values) else None
+                        rec[k] = "" if v is None else v
+                        if v is None:
+                            lost.append(r)
+            notes.append(f"{name}: formulas typed in these rows were replaced by their saved values: {_some(want)}.")
+            if lost:
+                notes.append(f"{name}: these rows had a formula with no saved value, so that cell is now blank: {_some(dict.fromkeys(lost))}. Check them.")
+        if no_id:
+            notes.append(f"{name}: rows with no {first['header']} were copied, but need one: old rows {_some(no_id)}.")
+        if not_copied:
+            notes.append(f"{name}: NOT copied, because this version has no such column: {_some(other[i] for i in sorted(not_copied))}.")
+        tables[name] = out
+    staff = []                                      # saved values: read_config reports any formula on this sheet
+    for name, role, band, wte in saved_wb["Settings"].iter_rows(min_row=7, max_row=36, min_col=8, max_col=11, values_only=True):
         if name:
-            staff.append({"name": name, "role": role or "", "band": str(band or ""), "wte": wte or 1.0})
-    wb.close()
+            staff.append({"name": name, "role": role or "", "band": str(band or ""), "wte": 1.0 if wte in (None, "") else wte})
+    for b in books:
+        b.close()
     return tables, staff
+
+
+def read_config(path: str | Path) -> tuple[dict, list[str]]:
+    """Read a team's own Settings and Lists for `upgrade`. Returns (config for build_workbook, notes to show the user).
+
+    Everything is found by its label, header or KPI id, never by position alone, so older workbooks work.
+    Whatever is not found keeps the new default and is reported.
+    """
+    schema, notes = load_schema(), []
+
+    def grid(sheet, max_row, max_col):
+        """Cell values. A formula becomes its last saved result, because its cell references may not fit the new layout."""
+        books = [load_workbook(path, data_only=d, read_only=True) for d in (False, True)]
+        raw, saved = ([list(r) for r in b[sheet].iter_rows(min_row=1, max_row=max_row, max_col=max_col, values_only=True)] for b in books)
+        for b in books:
+            b.close()
+        for i, r in enumerate(raw):
+            for j, v in enumerate(r):
+                if _is_formula(v):
+                    r[j] = saved[i][j]
+                    notes.append(f"{sheet}, row {i + 1}, column {j + 1} held a formula. "
+                                 + ("Its saved value was copied: " + str(r[j]) if r[j] is not None else "It had no saved value, so check it") + ".")
+        return raw
+
+    rows = [r + [None] * 20 for r in grid("Settings", 120, 20)]
+    rows += [[None] * 40] * (120 - len(rows))
+
+    def cell(r, c):
+        return rows[r - 1][c - 1]
+
+    config: dict = {"settings": {}, "kpis": {}, "lists": {}}
+    by_label = {cell(r, 2): cell(r, 3) for r in range(SET_FIRST, 40) if cell(r, 2)}
+    for s in schema["settings"]:
+        if s.get("locked"):
+            continue
+        if by_label.get(s["label"]) not in (None, ""):
+            config["settings"][s["key"]] = by_label[s["label"]]
+        elif s["key"] == "wait_rules" and s["label"] in by_label:    # blank cell: that file was counting from the referral date only
+            config["settings"]["wait_rules"] = "Referral date only"
+            notes.append("Waiting rules was blank, which counts as 'Referral date only'. The new file says so.")
+        else:
+            notes.append(f"Setting '{s['label']}' was not in the old file (or was blank). The new file uses: {s['value']}.")
+
+    def heading(text):
+        return next((r for r in range(1, 60) if cell(r, 5) == text), None)
+
+    def pairs(first, last):
+        """Label and number, skipping blank rows and footnotes (text with no number)."""
+        return [(cell(r, 5), cell(r, 6)) for r in range(first, last + 1)
+                if cell(r, 5) not in (None, "") and (cell(r, 6) is not None or r < first + PRIO_ROWS and len(str(cell(r, 5))) < 30)]
+
+    p_head, b_head = heading("Priority"), heading("Label")
+    prios = pairs(p_head + 1, b_head - 1) if p_head and b_head else []
+    if prios and "wait_rules" not in config["settings"]:      # file from before the Northern Ireland rules: add the new priority
+        top = schema["priorities"][0]
+        if top["name"].lower() not in (str(n).strip().lower() for n, _ in prios):
+            if len(prios) < PRIO_ROWS:
+                prios.insert(0, (top["name"], top["target_weeks"]))
+                notes.append(f"Priority '{top['name']}' ({top['target_weeks']} weeks) was added to your own priorities.")
+            else:
+                notes.append(f"Priority '{top['name']}' was not added: all {PRIO_ROWS} priority rows are in use.")
+        ranked = sorted(prios, key=lambda p: p[1] if isinstance(p[1], (int, float)) else 999)
+        if ranked != prios:                                   # the order did not matter before; now it decides the booking order
+            prios = ranked
+            notes.append("Priorities are now in order of target weeks, because Book Next follows this order: " + ", ".join(str(n) for n, _ in prios) + ".")
+    if len(prios) > PRIO_ROWS:
+        notes.append(f"There is room for {PRIO_ROWS} priorities. NOT copied: " + ", ".join(str(n) for n, _ in prios[PRIO_ROWS:]) + ". Patients with these will show 'Set priority'.")
+        prios = prios[:PRIO_ROWS]
+    bands = pairs(b_head + 1, b_head + len(schema["wait_bands"])) if b_head else []
+    for key, name, got, need in (("priorities", "priorities", prios, 1), ("bands", "wait-time bands", bands, len(schema["wait_bands"]))):
+        if len(got) >= need:
+            config[key] = got
+        else:
+            notes.append(f"Your {name} could not be read. The new file uses the defaults.")
+
+    head = rows[KPI_FIRST - 2]
+    if all(h in head for h in ("KPI id", "Better when", "Target", "Watch margin")):
+        id_c, *val_c = (head.index(h) for h in ("KPI id", "Better when", "Target", "Watch margin"))
+        known = {k["id"] for k in load_kpis()}
+        config["kpis"] = {r[id_c]: tuple(r[c] for c in val_c) for r in rows[KPI_FIRST - 1:] if r[id_c] in known}
+    else:
+        notes.append("Your KPI targets could not be read. The new file uses the defaults.")
+
+    table = grid("Lists", 300, 40)[LIST_HEADER_ROW - 1:]
+    for key in LIST_ORDER:
+        spec = schema["lists"][key]
+        if not spec["editable"]:
+            continue
+        if spec["title"] in table[0]:
+            c = table[0].index(spec["title"])
+            values = [r[c] for r in table[1:] if r[c] not in (None, "")]
+            if len(values) > LIST_ROWS:
+                notes.append(f"List '{spec['title']}' has room for {LIST_ROWS} items. NOT copied: " + ", ".join(map(str, values[LIST_ROWS:])) + ".")
+                values = values[:LIST_ROWS]
+            if values:
+                config["lists"][key] = values
+                continue
+        notes.append(f"List '{spec['title']}' could not be read. The new file uses the defaults.")
+    return config, notes

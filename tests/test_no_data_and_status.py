@@ -53,17 +53,22 @@ def books(tmp_path_factory) -> dict[str, Path]:
     tables = {"Referrals": [{"id": "R1", "patient": "P1", "date": date(2026, 3, 10), "location": loc, "priority": "Routine"},
                             {"id": "R2", "patient": "P2", "date": date(2026, 3, 11), "location": loc, "priority": "Not a priority"}],
               "Appointments": appts, "Discharges": [], "Staffing": []}
+    full = {t["name"]: t["capacity"] for t in load_schema()["tables"]}
+    for t in load_schema()["tables"]:      # short tables: same formulas, quick to build. test_workbook.py uses the full size
+        t["capacity"] = 100
     files = [tmp / "status.xlsx",
              build_workbook(tmp / "before.xlsx", tables, report_month=date(2026, 1, 1), start_month=date(2026, 1, 1)),
              build_workbook(tmp / "unseen.xlsx", tables, report_month=date(2026, 3, 1), start_month=date(2026, 1, 1)),
              build_tracker(SPECS["cancellations"], tmp / "cx.xlsx", {SPECS["cancellations"]["tables"][0]["name"]: log})]
+    for t in load_schema()["tables"]:
+        t["capacity"] = full[t["name"]]
     return {p.stem: p for p in recalculate_many(files, tmp / "out")}
 
 
 def _tiles(path):
     """KPI id -> (value, sub-line, status) read from the dashboard."""
     ws = load_workbook(path, data_only=True)["Dashboard"]
-    names = {k["name"]: k["id"] for k in load_kpis()}
+    names = {k.get("clock_name", k["name"]): k["id"] for k in load_kpis()}   # Northern Ireland rules are on by default
     return {names[c.value]: tuple(ws.cell(c.row + i, c.column).value for i in (1, 2, 3))
             for row in ws.iter_rows() for c in row if c.value in names}
 
@@ -87,8 +92,9 @@ def test_empty_month_shows_no_data_and_never_a_score(books):
 @needs_lo
 def test_referrals_but_nobody_seen(books):
     tiles = _tiles(books["unseen"])
-    for k in ("demand_ratio", "pct_seen_in_target", "clearance_wks", "dna_rate"):
+    for k in ("demand_ratio", "pct_seen_in_target", "clearance_wks"):
         assert tiles[k][2] == "– No data", k
+    assert tiles["dna_rate"][0] == 1                     # nobody attended; one patient cancelled on the day, which counts as missed
     assert tiles["pct_within"][0] == 1 and tiles["pct_within"][2] == "✔ On target"
     assert "no data" in tiles["pct_within"][1]           # last month was empty
     ws = load_workbook(books["unseen"], data_only=True)["Dashboard"]

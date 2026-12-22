@@ -2,7 +2,7 @@
 import re
 
 from clinic_manager.schema import load_kpis, load_schema
-from clinic_manager.workbook.metrics import METRICS
+from clinic_manager.workbook.metrics import CLOCK_COLS, METRICS
 
 NAME_RE = re.compile(r"\b([a-z]+_[a-z_0-9]+)\b")
 
@@ -13,7 +13,7 @@ def all_names():
     names |= {f"set_{x['key']}" for x in s["settings"]}
     names |= {f"list_{k}" for k in s["lists"]} | {f"lst_{k}" for k in s["lists"]}
     names |= {"prio_name", "prio_weeks", "band_min", "band_label", "staff_name", "staff_role", "list_staff", "list_priorities",
-              "sel_month", "sel_loc", "sel_crit", "calc_asat", "book_loc", "book_crit", "list_months", "list_loc_filter"}
+              "sel_month", "sel_loc", "sel_crit", "calc_asat", "calc_prev", "rule_ni", "rule_therapy", "book_loc", "book_crit", "list_months", "list_loc_filter"}
     for k in load_kpis():
         names |= {f"tgt_{k['id']}", f"amb_{k['id']}", f"dir_{k['id']}"}
     return names
@@ -30,7 +30,7 @@ def test_keys_unique_and_placeholders_resolve():
 
 def test_named_ranges_used_in_formulas_exist():
     names = all_names()
-    formulas = [c.get("formula", "") for t in load_schema()["tables"] for c in t["columns"]] + [m[3] for m in METRICS]
+    formulas = [c.get("formula", "") for t in load_schema()["tables"] for c in t["columns"]] + [m[3] for m in METRICS] + [n for pair in CLOCK_COLS.values() for n in pair]
     for f in formulas:
         f = re.sub(r"\{(m:)?\w+\}", "", re.sub(r'"[^"]*"', "", f))  # drop literals and {placeholders}
         for n in NAME_RE.findall(f):
@@ -50,7 +50,7 @@ def test_kpis_have_metrics_and_valid_directions():
     ids = [k["id"] for k in load_kpis()]
     assert len(ids) == len(set(ids))
     for k in load_kpis():
-        assert k["id"] in metric_keys, k["id"]
+        assert k.get("metric", k["id"]) in metric_keys, k["id"]
         assert k["direction"] in ("higher", "lower", "info")
         assert (k["target"] is None) == (k["direction"] == "info"), k["id"]
     # dashboard lays tiles out in rows of 6 per group

@@ -51,14 +51,14 @@ def build_home(wb, demo: bool) -> None:
 
     heading("Quick start")
     steps = [
-        ("1  Settings", "Enter your service name and organisation, check the targets, add your team, and set the first month of data."),
+        ("1  Settings", "Enter your service name and organisation, pick the waiting rules and service type, check the targets, add your team, and set the first month of data."),
         ("2  Lists", "Edit the clinics / localities, categories and reasons to match your service."),
         ("3  Referrals", "Log every referral as it arrives (pseudonymised Patient Ref only)."),
         ("4  Appointments", "Log each appointment when booked (Outcome = Booked). Update the outcome afterwards: Attended, DNA or Cancelled."),
         ("5  Discharges", "Log discharges and removals from the waiting list."),
         ("6  Staffing", "Once a week, enter each team member's contracted hours and any leave, sickness, training and admin time."),
         ("7  Dashboard", "Pick the Report month and Clinic at the top. Every KPI and chart updates automatically."),
-        ("8  Book Next", "Use the prioritised list to fill clinic slots: urgent first, then closest to target date."),
+        ("8  Book Next", "Use the prioritised list to fill clinic slots. Start at the top."),
     ]
     for a, b in steps:
         a_ = ws.cell(r, 2, a)
@@ -145,12 +145,13 @@ def build_book_next(wb) -> None:
     ws = wb.create_sheet("Book Next", 2)
     ws.sheet_properties.tabColor = S.TEAL
     ws.sheet_view.showGridLines = False
-    widths = [2, 5, 13, 11, 10, 20, 24, 12, 10, 12, 10, 24]
+    widths = [2, 5, 13, 11, 10, 20, 24, 12, 12, 10, 12, 10, 26]
     for i, w in enumerate(widths, start=1):
         ws.column_dimensions[S.col(i)].width = w
     S.page_fill(ws, BOOK_ROWS + 20, 13, S.WHITE)
     S.title_band(ws, "Book Next: Prioritised Booking Queue",
-                 "Unbooked patients waiting for a first appointment, ordered by target date (urgent patients reach their target first).", 12)
+                 '=IF(rule_ni=1,"Unbooked patients, ordered by priority, then the oldest clock date. A missing priority goes to the top.",'
+                 '"Unbooked patients waiting for a first appointment, ordered by target date (urgent patients reach their target first).")', 13)
 
     ws["B4"] = "Clinic / locality"
     ws["B4"].font = S.font(10, True)
@@ -171,7 +172,9 @@ def build_book_next(wb) -> None:
     stats = [("Unbooked", '=COUNTIFS(ref_status,"Waiting",ref_location,book_crit)'),
              ("Past target", '=COUNTIFS(ref_status,"Waiting",ref_location,book_crit,ref_target_date,"<"&TODAY())'),
              ("Due ≤ 14 days", '=COUNTIFS(ref_status,"Waiting",ref_location,book_crit,ref_target_date,">="&TODAY(),ref_target_date,"<="&TODAY()+14)'),
-             ("Highest-priority unbooked", '=COUNTIFS(ref_status,"Waiting",ref_location,book_crit,ref_priority,INDEX(prio_name,1))'),
+             # a service with no red flag patients sees its next priority here
+             ("Highest-priority unbooked", '=COUNTIFS(ref_status,"Waiting",ref_location,book_crit,ref_priority,'
+              'INDEX(prio_name,IF(AND(INDEX(prio_name,1)="Red flag",COUNTIF(ref_priority,"Red flag")=0),2,1)))'),
              ("Booked, awaiting 1st appt", '=COUNTIFS(ref_status,"Booked",ref_location,book_crit)')]
     for i, (label, f) in enumerate(stats):
         c0 = 3 + i * 2
@@ -187,7 +190,7 @@ def build_book_next(wb) -> None:
     ws.row_dimensions[7].height = 30
 
     hr = 9
-    heads = ["#", "Referral ID", "Patient Ref", "Priority", "Category", "Clinic / Locality", "Referred", "Days waited", "Target date", "Days to target", "Action"]
+    heads = ["#", "Referral ID", "Patient Ref", "Priority", "Category", "Clinic / Locality", "Referred", "Clock date", "Days waited", "Target date", "Days to target", "Action"]
     for j, h in enumerate(heads):
         c = ws.cell(hr, 2 + j, h)
         c.font, c.fill, c.alignment = S.font(9, True, S.WHITE), S.fill(S.NAVY), S.align("center", wrap=True)
@@ -200,26 +203,30 @@ def build_book_next(wb) -> None:
         ws.cell(r, 15, f'=IF(N{r}="","",MATCH(N{r},ref_book_key,0))')
         ws.cell(r, 2, f'=IF($O{r}="","",{n})')
         for j, (name, fmt) in enumerate([("ref_id", None), ("ref_patient", None), ("ref_priority", None), ("ref_category", None),
-                                         ("ref_location", None), ("ref_date", "dd/mm/yyyy"), ("ref_days_waiting", "0"),
+                                         ("ref_location", None), ("ref_date", "dd/mm/yyyy"), ("ref_clock_date", "dd/mm/yyyy"),
+                                         ("ref_days_waiting", "0"),
                                          ("ref_target_date", "dd/mm/yyyy")]):
             c = ws.cell(r, 3 + j, f'=IF($O{r}="","",INDEX({name},$O{r}))')
             if fmt:
                 c.number_format = fmt
-        ws.cell(r, 11, f'=IF($O{r}="","",J{r}-TODAY())').number_format = "0"
-        ws.cell(r, 12, f'=IF($O{r}="","",IF(K{r}<0,"Overdue: book now",IF(K{r}<=14,"Due within 2 weeks","")))')
-        for cc in range(2, 13):
+        ws.cell(r, 12, f'=IF($O{r}="","",K{r}-TODAY())').number_format = "0"
+        ws.cell(r, 13, f'=IF($O{r}="","",IF(AND(rule_ni=1,INDEX(ref_prio_rank,$O{r})=0),"Set priority",'
+                       f'IF(ISNUMBER(SEARCH("Decision needed",INDEX(ref_clock_check,$O{r}))),"Decision needed"&IF(L{r}<0," (overdue)",""),'
+                       f'IF(L{r}<0,"Overdue: book now",IF(L{r}<=14,"Due within 2 weeks","")))))')
+        for cc in range(2, 14):
             cell = ws.cell(r, cc)
             cell.font = S.font(10)
             cell.border = S.Border(bottom=S.thin)
-            if cc not in (6, 7, 12):
+            if cc not in (6, 7, 13):
                 cell.alignment = S.align("center")
     for cc in (14, 15):
         ws.column_dimensions[S.col(cc)].hidden = True
-    rng = f"B{hr + 1}:L{hr + BOOK_ROWS}"
-    ws.conditional_formatting.add(rng, FormulaRule(formula=[f'AND($O{hr + 1}<>"",$K{hr + 1}<0)'], fill=S.fill(S.STATUS["bad"][0])))
-    ws.conditional_formatting.add(rng, FormulaRule(formula=[f'AND($O{hr + 1}<>"",$K{hr + 1}>=0,$K{hr + 1}<=14)'], fill=S.fill(S.STATUS["watch"][0])))
+    rng = f"B{hr + 1}:M{hr + BOOK_ROWS}"
+    ws.conditional_formatting.add(rng, FormulaRule(formula=[f'AND($O{hr + 1}<>"",$L{hr + 1}<0)'], fill=S.fill(S.STATUS["bad"][0])))
+    ws.conditional_formatting.add(rng, FormulaRule(formula=[f'AND($O{hr + 1}<>"",$L{hr + 1}>=0,$L{hr + 1}<=14)'], fill=S.fill(S.STATUS["watch"][0])))
     note = ws.cell(hr + BOOK_ROWS + 2, 2, f"Shows the first {BOOK_ROWS} unbooked patients. When you book one, add the appointment "
-                                          "(Outcome = Booked) on the Appointments sheet and they drop off this list.")
+                                          "(Outcome = Booked) on the Appointments sheet and they drop off this list. "
+                                          "Days waited always counts from the original referral.")
     note.font = S.font(9, italic=True, color=S.INK_2)
     ws.freeze_panes = ws.cell(hr + 1, 1)
     ws.protection.sheet = True
@@ -250,13 +257,16 @@ def build_kpi_guide(wb) -> None:
     r = 6 + len(load_kpis())
     ws.cell(r, 2, "Notes").font = S.font(10, True, S.TEAL)
     notes = [
-        "Waiting list definition: referred on or before the as-at date and wait clock not yet stopped. The clock stops at the first attended appointment, or at discharge / removal if the patient was never seen.",
+        "Waiting list definition: referred on or before the as-at date and wait clock not yet stopped. The clock stops at the first attended appointment (Therapy: when treatment starts), or at discharge / removal if that never happened.",
+        "Waiting rules (Settings). Northern Ireland: the clock moves to the day a patient tells you they cancel a first visit, or the day of a missed first visit. A service cancellation never moves it. Referral date only: the clock never moves.",
+        "Tiles marked 'clock' count from the current waiting clock. The 12-month waiting charts always count from the original referral date.",
+        "Northern Ireland rules: a patient cancellation told on the day counts as a missed appointment, as in the official statistics.",
         "Booked patients who have not yet attended are still counted on the waiting list.",
         "As-at date = the last day of the report month, or today if the month is not over yet.",
         "The Clinic filter applies to referral, appointment and discharge measures. Workforce measures are always team-wide.",
         "No data = nothing to measure that month (for example, nobody was seen). It is not zero and it is not scored.",
         "Late cancellations need a Date Cancelled. Without one the row shows Unknown and is not counted as late.",
-        "Default targets are configurable starting points, not official standards. Confirm the targets that apply to your service with your organisation.",
+        "Default targets are configurable starting points unless the target basis names a source. Confirm the targets that apply to your service with your organisation.",
     ]
     for i, n in enumerate(notes):
         ws.merge_cells(start_row=r + 1 + i, start_column=2, end_row=r + 1 + i, end_column=8)
