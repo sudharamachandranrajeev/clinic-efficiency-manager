@@ -10,7 +10,17 @@ The **schema version** (`schema/clinic_schema.json`) changes separately. See doc
 - Analysis sheet: previous vs recent period, verdict, straight-line trend (SLOPE / INTERCEPT), forecast up to 6 months ahead, outlook and status for all 32 metrics.
 - `python -m clinic_manager.trackers single NEW [OLD...]` builds the single workbook from old tracker files, a Service Impact file or an older single workbook.
 
+### Fixed
+- Empty months no longer score. Rates, ratios and averages with nothing to measure show "No data" with no colour, and line charts in Excel draw no point (new Chart Data sheet). LibreOffice still draws those months as zero. Before, an empty list scored 100% within target and an empty month could show a green demand ratio.
+- Late cancellations: both workbooks now use one rule. A missing date gives "Unknown" and is not counted as late. Before, the main workbook counted it as late and the tracker did not. Schema 1.1.0.
+- Clinic Service Tracker status now uses both the recent change and the forecast: Act now, Watch, On track, Improving or No data.
+
 ### Changed
+- KPI "Demand : capacity" is now "Demand : activity", because it compares referrals with patients seen, not with available slots. The KPI id (`demand_ratio`) and the calculation are unchanged.
+- Reminder advice is now two reminders, about 3 days and 1 day before.
+- Targets with no published source are marked "Local choice" in Settings, the KPI Guide and the docs.
+- Guides and README say the workbooks are an analysis aid, not the booking system or official waiting-list record.
+- Two new data-quality checks: cancellations with no date, and referrals with a priority not in Settings.
 - Tracker settings are now named per tracker (`set_<prefix>_<name>`) so two trackers can share a setting name in one workbook.
 - Demo data: three measures slip back in the last 4 months, so declines show on the dashboards.
 

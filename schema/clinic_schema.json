@@ -1,6 +1,6 @@
 {
   "$comment": "Single source of truth for the Clinic Efficiency Manager data model. The Excel builder, CSV import/export and the planned web app all read this file. Column 'key' values are stable identifiers: never rename a key, add new ones instead. Formulas use {key} for a same-row cell and <prefix>_<key> named ranges for whole columns.",
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "tables": [
     {
       "name": "Referrals",
@@ -72,8 +72,8 @@
         {"key": "notice", "header": "Notice (days)", "type": "int", "calc": true, "width": 9, "format": "0",
          "formula": "IF(OR({cancel_date}=\"\",{date}=\"\"),\"\",{date}-{cancel_date})"},
         {"key": "late", "header": "Late Cancel?", "type": "text", "calc": true, "width": 9,
-         "formula": "IF(LEFT({outcome},9)<>\"Cancelled\",\"\",IF(AND({notice}<>\"\",{notice}>=set_late_days),\"No\",\"Yes\"))",
-         "help": "Cancelled with less notice than the Settings threshold (or notice unknown)."},
+         "formula": "IF(LEFT({outcome},9)<>\"Cancelled\",\"\",IF({notice}=\"\",\"Unknown\",IF({notice}<set_late_days,\"Yes\",\"No\")))",
+         "help": "Cancelled with less notice than the Settings threshold. 'Unknown' = no Date Cancelled entered; not counted as late."},
         {"key": "lost", "header": "Slot Lost?", "type": "text", "calc": true, "width": 9,
          "formula": "IF({id}=\"\",\"\",IF(OR({outcome}=\"DNA\",AND({outcome}=\"Cancelled by Patient\",{refilled}<>\"Yes\")),\"Yes\",\"No\"))",
          "help": "DNA, or patient cancellation where the slot was not refilled."},

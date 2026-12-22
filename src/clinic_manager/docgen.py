@@ -18,6 +18,13 @@ def _target(k: dict) -> str:
     return f"{'≤' if k['direction'] == 'lower' else '≥'} {t:g}"
 
 
+def target_basis(k: dict) -> str:
+    """Where a default target comes from, in words a service lead can use."""
+    if k["target"] is None:
+        return "n/a"
+    return "Local choice: no published source found" if k.get("target_basis") == "local choice" else "Starting point: confirm locally"
+
+
 def data_model_md() -> str:
     s = load_schema()
     out = [HEADER, f"# Data model (schema v{s['schema_version']})\n\n",
@@ -41,7 +48,7 @@ def data_model_md() -> str:
     out.append("## Drop-down lists\n\n| List | Editable | Default values |\n|---|---|---|\n")
     for k, v in s["lists"].items():
         out.append(f"| `{k}` | {'yes' if v['editable'] else 'SYSTEM'} | {', '.join(v['values'])} |\n")
-    out.append("\n## Priorities\n\n| Priority | Target weeks |\n|---|---|\n")
+    out.append("\n## Priorities\n\nThe default weeks are a local choice: no published source found.\n\n| Priority | Target weeks |\n|---|---|\n")
     for p in s["priorities"]:
         out.append(f"| {p['name']} | {p['target_weeks']} |\n")
     out.append("\n## Key rules\n\n"
@@ -55,13 +62,14 @@ def data_model_md() -> str:
 def kpi_md() -> str:
     out = [HEADER, "# KPI definitions\n\n",
            "Targets are **local defaults** and are editable on the workbook's Settings sheet. "
-           "*Watch* (amber) = within the watch margin of target. Source: [`schema/kpis.json`](../schema/kpis.json).\n\n"]
+           "*Watch* (amber) = within the watch margin of target. Source: [`schema/kpis.json`](../schema/kpis.json).\n\n"
+           "A rate, ratio or average with nothing to measure shows **No data**. It is never scored.\n\n"]
     group = None
     for k in load_kpis():
         if k["group"] != group:
             group = k["group"]
-            out.append(f"## {group}\n\n| KPI | Definition | Default target | Why it matters |\n|---|---|---|---|\n")
-        out.append(f"| **{k['name']}** | {k['definition']} | {_target(k)} | {k['why']} |\n")
+            out.append(f"## {group}\n\n| KPI | Definition | Default target | Target basis | Why it matters |\n|---|---|---|---|---|\n")
+        out.append(f"| **{k['name']}** | {k['definition']} | {_target(k)} | {target_basis(k)} | {k['why']} |\n")
         nxt = load_kpis()[load_kpis().index(k) + 1:] if k is not load_kpis()[-1] else []
         if not nxt or nxt[0]["group"] != group:
             out.append("\n")

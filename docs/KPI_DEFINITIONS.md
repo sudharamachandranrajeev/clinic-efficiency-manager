@@ -4,47 +4,49 @@
 
 Targets are **local defaults** and are editable on the workbook's Settings sheet. *Watch* (amber) = within the watch margin of target. Source: [`schema/kpis.json`](../schema/kpis.json).
 
+A rate, ratio or average with nothing to measure shows **No data**. It is never scored.
+
 ## Access & waiting
 
-| KPI | Definition | Default target | Why it matters |
-|---|---|---|---|
-| **Waiting list** | Patients referred on or before the as-at date whose wait clock has not stopped (not yet attended a first appointment and not removed/discharged). | n/a | Core measure of unmet demand. Track the trend, not just the level. |
-| **Average wait (weeks)** | Mean weeks waited so far by everyone on the waiting list at the as-at date. | ≤ 9 | Shows how long the typical patient on the list has already waited. |
-| **Longest wait (weeks)** | Weeks waited by the longest-waiting patient on the list at the as-at date. | ≤ 26 | Tail waits drive complaints and clinical risk. Book in chronological order within priority. |
-| **% waiting within target** | Share of the waiting list not yet past its priority target date (Settings > Priorities). | ≥ 90% | The default routine target of 13 weeks is a configurable starting point. Confirm the referral-to-treatment target that applies to your service. |
-| **Waiting 52+ weeks** | Patients on the waiting list who have waited more than 52 weeks. | ≤ 0 | No patient should wait over a year. |
-| **Clearance time (weeks)** | Waiting list ÷ average new patients first seen per week over the rolling window (Settings). | ≤ 13 | How long it would take to see everyone on today's list at current throughput, with no new referrals. |
+| KPI | Definition | Default target | Target basis | Why it matters |
+|---|---|---|---|---|
+| **Waiting list** | Patients referred on or before the as-at date whose wait clock has not stopped (not yet attended a first appointment and not removed/discharged). | n/a | n/a | Core measure of unmet demand. Track the trend, not just the level. |
+| **Average wait (weeks)** | Mean weeks waited so far by everyone on the waiting list at the as-at date. | ≤ 9 | Starting point: confirm locally | Shows how long the typical patient on the list has already waited. |
+| **Longest wait (weeks)** | Weeks waited by the longest-waiting patient on the list at the as-at date. | ≤ 26 | Starting point: confirm locally | Tail waits drive complaints and clinical risk. Book in chronological order within priority. |
+| **% waiting within target** | Share of the waiting list not yet past its priority target date (Settings > Priorities). | ≥ 90% | Starting point: confirm locally | The default target weeks (urgent 4, routine 13) are a local choice. Confirm the referral-to-treatment target that applies to your service. |
+| **Waiting 52+ weeks** | Patients on the waiting list who have waited more than 52 weeks. | ≤ 0 | Starting point: confirm locally | No patient should wait over a year. |
+| **Clearance time (weeks)** | Waiting list ÷ average new patients first seen per week over the rolling window (Settings). | ≤ 13 | Starting point: confirm locally | How long it would take to see everyone on today's list at current throughput, with no new referrals. |
 
 ## Flow & demand
 
-| KPI | Definition | Default target | Why it matters |
-|---|---|---|---|
-| **Referrals received** | Referrals with a referral date in the month. | n/a | Demand. |
-| **New patients seen** | Referrals whose first attended appointment fell in the month. | n/a | Activity against demand. |
-| **Demand : capacity** | Referrals received ÷ (new patients seen + removals before being seen) in the month. | ≤ 1 | Above 1.0 the waiting list grows. |
-| **Wait of patients seen (weeks)** | Average weeks from referral to first attended appointment, for patients first seen in the month. | ≤ 13 | The wait patients actually experienced (completed waits). |
-| **% seen within target** | Share of patients first seen in the month whose first appointment was on or before their priority target date. | ≥ 90% | Completed-wait performance against target. |
-| **Discharges** | Discharges (including removals before being seen) dated in the month. | n/a | Caseload flow. |
+| KPI | Definition | Default target | Target basis | Why it matters |
+|---|---|---|---|---|
+| **Referrals received** | Referrals with a referral date in the month. | n/a | n/a | Demand. |
+| **New patients seen** | Referrals whose first attended appointment fell in the month. | n/a | n/a | Activity against demand. |
+| **Demand : activity** | Referrals received ÷ (new patients seen + removals before being seen) in the month. | ≤ 1 | Starting point: confirm locally | Above 1.0 the waiting list grows. This compares demand with patients seen, not with the slots you could have offered. |
+| **Wait of patients seen (weeks)** | Average weeks from referral to first attended appointment, for patients first seen in the month. | ≤ 13 | Starting point: confirm locally | The wait patients actually experienced (completed waits). |
+| **% seen within target** | Share of patients first seen in the month whose first appointment was on or before their priority target date. | ≥ 90% | Starting point: confirm locally | Completed-wait performance against target. |
+| **Discharges** | Discharges (including removals before being seen) dated in the month. | n/a | n/a | Caseload flow. |
 
 ## Appointments
 
-| KPI | Definition | Default target | Why it matters |
-|---|---|---|---|
-| **DNA rate** | DNAs ÷ (Attended + DNA) in the month. | ≤ 8% | Every DNA is a lost slot. Use SMS/phone reminders and partial booking. |
-| **Patient cancellation rate** | Appointments cancelled by the patient ÷ all appointments dated in the month. | ≤ 8% | Refill cancelled slots from a short-notice list. |
-| **Service cancellation rate** | Appointments cancelled by the service ÷ all appointments dated in the month. | ≤ 3% | Service cancellations add to waits and are within the team's control. |
-| **Late cancellations** | Cancellations made with less notice than the Settings threshold. | n/a | Late cancellations are hard to refill. |
-| **Slots lost** | DNAs plus patient cancellations not refilled, in the month. | n/a | Capacity wasted. Each lost slot is a patient who could have come off the list. |
-| **Booked slot utilisation** | Attended ÷ (Attended + DNA + patient-cancelled slots not refilled). | ≥ 90% | Share of booked capacity actually used. |
+| KPI | Definition | Default target | Target basis | Why it matters |
+|---|---|---|---|---|
+| **DNA rate** | DNAs ÷ (Attended + DNA) in the month. | ≤ 8% | Starting point: confirm locally | Every DNA is a lost slot. Send two reminders, about 3 days and 1 day before, and use partial booking. |
+| **Patient cancellation rate** | Appointments cancelled by the patient ÷ all appointments dated in the month. | ≤ 8% | Starting point: confirm locally | Refill cancelled slots from a short-notice list. |
+| **Service cancellation rate** | Appointments cancelled by the service ÷ all appointments dated in the month. | ≤ 3% | Starting point: confirm locally | Service cancellations add to waits and are within the team's control. |
+| **Late cancellations** | Cancellations made with less notice than the Settings threshold. A cancellation with no date is "Unknown" and is not counted. | n/a | n/a | Late cancellations are hard to refill. |
+| **Slots lost** | DNAs plus patient cancellations not refilled, in the month. | n/a | n/a | Capacity wasted. Each lost slot is a patient who could have come off the list. |
+| **Booked slot utilisation** | Attended ÷ (Attended + DNA + patient-cancelled slots not refilled). | ≥ 90% | Local choice: no published source found | Share of booked capacity actually used. |
 
 ## Workforce & outcomes
 
-| KPI | Definition | Default target | Why it matters |
-|---|---|---|---|
-| **Staff availability** | Available hours (contracted minus leave, sickness, training, other absence) ÷ contracted hours. | ≥ 80% | Plan clinic templates around realistic availability. |
-| **Sickness absence** | Sickness hours ÷ contracted hours in the month. | ≤ 5% | Local default. Align with your organisation's attendance target. |
-| **Clinics cancelled (staffing)** | Clinic sessions cancelled due to staffing (Staffing sheet), in the month. | ≤ 0 | Protect clinic templates. Use cross-cover before cancelling. |
-| **Clinical time utilisation** | Attended appointment minutes ÷ clinical hours available (Staffing) in the month. Team-wide: most meaningful with Clinic = All. | ≥ 65% | How much available clinical time turns into patient contact. |
-| **Review : New ratio** | Attended review appointments ÷ attended new appointments in the month. | ≤ 3 | A high ratio can mean patients are being held on caseload. Check discharge criteria. |
-| **Average episode length (weeks)** | Mean weeks from referral to discharge for discharges in the month. | ≤ 26 | Long episodes tie up review capacity. |
+| KPI | Definition | Default target | Target basis | Why it matters |
+|---|---|---|---|---|
+| **Staff availability** | Available hours (contracted minus leave, sickness, training, other absence) ÷ contracted hours. | ≥ 80% | Starting point: confirm locally | Plan clinic templates around realistic availability. |
+| **Sickness absence** | Sickness hours ÷ contracted hours in the month. | ≤ 5% | Starting point: confirm locally | Local default. Align with your organisation's attendance target. |
+| **Clinics cancelled (staffing)** | Clinic sessions cancelled due to staffing (Staffing sheet), in the month. | ≤ 0 | Starting point: confirm locally | Protect clinic templates. Use cross-cover before cancelling. |
+| **Clinical time utilisation** | Attended appointment minutes ÷ clinical hours available (Staffing) in the month. Team-wide: most meaningful with Clinic = All. | ≥ 65% | Local choice: no published source found | How much available clinical time turns into patient contact. |
+| **Review : New ratio** | Attended review appointments ÷ attended new appointments in the month. | ≤ 3 | Local choice: no published source found | A high ratio can mean patients are being held on caseload. Check discharge criteria. |
+| **Average episode length (weeks)** | Mean weeks from referral to discharge for discharges in the month. | ≤ 26 | Starting point: confirm locally | Long episodes tie up review capacity. |
 

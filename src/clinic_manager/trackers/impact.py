@@ -314,6 +314,7 @@ def build_impact(out_path, feeds: dict[str, list[list]] | None = None, *, demo: 
              ("-", "Blank months are ignored. Averages only use months that have data."),
              ("-", "If a newer version of this file is issued: copy each Feed sheet (A5 downwards) and the Settings values across, using Paste Values."),
              ("h", "Information governance and file safety"),
+             ("-", "This is an analysis aid, not your booking system or official waiting-list record. Compare it with your main system regularly."),
              ("-", "This is a plain .xlsx file. It contains no macros, scripts, add-ins, external links, data connections or embedded objects."),
              ("-", "It holds counts and averages only. Do not add patient names or identifiers here."),
              ("-", "Save and share only on your organisation-approved storage. Follow your local information governance policy."),

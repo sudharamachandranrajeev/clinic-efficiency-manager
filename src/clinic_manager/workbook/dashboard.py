@@ -82,10 +82,10 @@ def _style_chart(ch, title: str, y_fmt: str | None = None, legend=True):
         pass
 
 
-def _line(calc, title, keys_colors, y_fmt=None, dashed=()):
+def _line(data, title, keys_colors, y_fmt=None, dashed=()):
     ch = LineChart()
     for key, color in keys_colors:
-        ch.add_data(Reference(calc, min_col=M.metric_col(key), min_row=M.HDR, max_row=M.LAST), titles_from_data=True)
+        ch.add_data(Reference(data, min_col=M.metric_col(key), min_row=M.HDR, max_row=M.LAST), titles_from_data=True)
         s = ch.series[-1]
         s.smooth = False
         s.graphicalProperties.line.solidFill = color
@@ -98,7 +98,7 @@ def _line(calc, title, keys_colors, y_fmt=None, dashed=()):
             s.marker.symbol = "circle"
             s.marker.size = 5
             s.marker.graphicalProperties = GraphicalProperties(solidFill=color, ln=LineProperties(solidFill=S.WHITE))
-    ch.set_categories(Reference(calc, min_col=4, min_row=M.FIRST, max_row=M.LAST))
+    ch.set_categories(Reference(data, min_col=4, min_row=M.FIRST, max_row=M.LAST))
     _style_chart(ch, title, y_fmt, legend=len(keys_colors) > 1)
     return ch
 
@@ -207,9 +207,9 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
     wl, net, pw, dr, dna = (M.metric_ref(k) for k in ("wl_total", "net_change", "pct_within", "demand_ratio", "dna_rate"))
     lost, cl = M.metric_ref("slots_lost"), M.metric_ref("clearance_wks")
     ins = ws.cell(5, 2, f'="Key points:  waiting list "&IF({net}>0,"rose by "&{net},IF({net}<0,"fell by "&ABS({net}),"was unchanged"))'
-                        f'&" to "&TEXT({wl},"#,##0")&"  ·  "&TEXT({pw},"0%")&" within target  ·  demand : capacity "&TEXT({dr},"0.00")'
-                        f'&IF({dr}>1," (list growing)"," (list shrinking)")&"  ·  "&{lost}&" slots lost to DNA / late cancellation"'
-                        f'&"  ·  "&TEXT({cl},"0")&" weeks to clear the list at current pace"')
+                        f'&" to "&TEXT({wl},"#,##0")&"  ·  "&IF(ISNUMBER({pw}),TEXT({pw},"0%")&" within target","% within target: no data")'
+                        f'&"  ·  demand : activity"&IF(ISNUMBER({dr})," "&TEXT({dr},"0.00")&IF({dr}>1," (list growing)",IF({dr}<1," (list shrinking)"," (list steady)")),": no data")&"  ·  "&{lost}&" slots lost to DNA / late cancellation"'
+                        f'&"  ·  "&IF(ISNUMBER({cl}),TEXT({cl},"0")&" weeks to clear the list at current pace","clearance time: no data")')
     ins.font = S.font(10, True, S.TEAL)
     ins.alignment = S.align(indent=1)
     ins.fill = S.fill("E6F1F3")
@@ -235,16 +235,17 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
     ws.cell(row, 2, '="TRENDS: 12 MONTHS TO "&UPPER(TEXT(sel_month,"mmmm yyyy"))').font = S.font(9, True, S.TEAL)
     row += 1
     SER = S.SERIES
+    line_data = wb[M.CHART_SHEET]
     charts = [
-        _line(calc, "Waiting list at month end", [("wl_total", SER[0])]),
-        _bars(calc, "Demand vs capacity: referrals in, new patients seen", [("referrals", SER[0]), ("first_seen", SER[1])]),
-        _line(calc, "Waiting times (weeks)", [("avg_wait_wks", SER[0]), ("longest_wks", SER[1]), ("wait_seen_wks", SER[2])], "0"),
-        _line(calc, "% of waiting list within target", [("pct_within", SER[0]), ("target_pct_within", S.MUTED)], "0%", dashed=("target_pct_within",)),
+        _line(line_data, "Waiting list at month end", [("wl_total", SER[0])]),
+        _bars(calc, "Demand vs activity: referrals in, new patients seen", [("referrals", SER[0]), ("first_seen", SER[1])]),
+        _line(line_data, "Waiting times (weeks)", [("avg_wait_wks", SER[0]), ("longest_wks", SER[1]), ("wait_seen_wks", SER[2])], "0"),
+        _line(line_data, "% of waiting list within target", [("pct_within", SER[0]), ("target_pct_within", S.MUTED)], "0%", dashed=("target_pct_within",)),
         _bars(calc, "Appointment outcomes", [("attended", SER[0]), ("dna", SER[1]), ("pt_cancel", SER[2]), ("svc_cancel", SER[3])], stacked=True),
-        _line(calc, "DNA & cancellation rates", [("dna_rate", SER[0]), ("pt_cancel_rate", SER[1]), ("svc_cancel_rate", SER[2])], "0%"),
+        _line(line_data, "DNA & cancellation rates", [("dna_rate", SER[0]), ("pt_cancel_rate", SER[1]), ("svc_cancel_rate", SER[2])], "0%"),
         _bars(calc, "Where contracted staff hours went", [("clinical", SER[0]), ("non_clinical", SER[1]), ("al_hrs", SER[2]),
                                                           ("sick_hrs", SER[3]), ("train_hrs", SER[4])], stacked=True, y_fmt="#,##0"),
-        _line(calc, "Utilisation & availability", [("slot_util", SER[0]), ("clin_util", SER[1]), ("staff_avail", SER[2])], "0%"),
+        _line(line_data, "Utilisation & availability", [("slot_util", SER[0]), ("clin_util", SER[1]), ("staff_avail", SER[2])], "0%"),
         _snapshot_bar(calc, "Waiting list by time waited (now)", pos["bands"], SER[0], horizontal=False),
         _snapshot_bar(calc, "Waiting list by clinic / locality (now, all clinics)", pos["wl_location"], SER[0]),
         _snapshot_bar(calc, "Waiting list by category (now)", pos["wl_category"], SER[0]),
@@ -294,6 +295,9 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
         ("Appointments with an unknown Referral ID", 'COUNTIF(appt_category,"Unknown ref")'),
         ("Discharges with an unknown Referral ID", 'COUNTIF(dis_category,"Unknown ref")'),
         ("Cancellations / DNAs with no reason", 'COUNTIFS(appt_outcome,"Cancelled*",appt_reason,"")+COUNTIFS(appt_outcome,"DNA",appt_reason,"")'),
+        ("Cancellations with no Date Cancelled", 'COUNTIFS(appt_late,"Unknown")'),
+        ("Referrals with a priority not in Settings (13 weeks used)",
+         'SUMPRODUCT((ref_id<>"")*(ref_priority<>"")*(COUNTIF(prio_name,ref_priority)=0))'),
         ("Referrals missing a priority or clinic", 'COUNTIFS(ref_id,"?*",ref_priority,"")+COUNTIFS(ref_id,"?*",ref_location,"")'),
         ("Staffing rows missing contracted hours", 'COUNTIFS(stf_week,">0",stf_contracted,"")'),
     ]
@@ -339,16 +343,16 @@ def _tile(ws, r, c, k: dict) -> None:
 
     lab = ws.cell(r, c, k["name"])
     lab.font, lab.alignment = S.font(9, True, S.INK_2), S.align(indent=1, v="bottom")
-    val = ws.cell(r + 1, c, f"={v}")
+    val = ws.cell(r + 1, c, f'=IF(ISNUMBER({v}),{v},"–")')
     val.font, val.alignment = S.font(22, True, S.INK), S.align(indent=1)
     val.number_format = S.NUM_FORMATS[unit]
+    last = f'IF(ISNUMBER({p}),TEXT({p},"{fmt}"),"no data")'
     sub = ws.cell(r + 2, c,
-                  f'=IF({dir_}="info","Last month "&TEXT({p},"{fmt}"),"Target "&IF({dir_}="lower","≤ ","≥ ")'
-                  f'&TEXT({tgt},"{fmt}")&"  ·  Last month "&TEXT({p},"{fmt}"))')
+                  f'=IF({dir_}="info","Last month "&{last},"Target "&IF({dir_}="lower","≤ ","≥ ")'
+                  f'&TEXT({tgt},"{fmt}")&"  ·  Last month "&{last})')
     sub.font, sub.alignment = S.font(8, color=S.MUTED), S.align(indent=1)
     status = ws.cell(r + 3, c,
-                     f'=IF({dir_}="info",IF({v}={p},"► No change on last month",IF({v}>{p},"▲ ","▼ ")&TEXT(ABS({v}-{p}),"{fmt}")&" on last month"),'
-                     f'IF(AND({dir_}="higher",{v}=0,{p}=0),"– No data yet",'
+                     f'=IF(NOT(ISNUMBER({v})),"– No data",IF({dir_}="info",IF(NOT(ISNUMBER({p})),"► No data last month",IF({v}={p},"► No change on last month",IF({v}>{p},"▲ ","▼ ")&TEXT(ABS({v}-{p}),"{fmt}")&" on last month")),'
                      f'IF(IF({dir_}="lower",{v}<={tgt},{v}>={tgt}),"✔ On target",'
                      f'IF(IF({dir_}="lower",{v}<={tgt}+{amb},{v}>={tgt}-{amb}),"● Watch","✖ Off target"))))')
     status.font, status.alignment = S.font(9, True, S.INK_2), S.align(indent=1)

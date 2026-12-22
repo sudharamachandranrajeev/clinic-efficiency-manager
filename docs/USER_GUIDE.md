@@ -2,16 +2,18 @@
 
 This guide is for team leads, administrators and clinicians using the workbook day to day. No technical knowledge is needed.
 
+> **This is an analysis aid, not your booking system or official waiting-list record.** Compare it with your main system regularly.
+
 ## 1. First-time set-up (about 20 minutes)
 
 1. **Save a copy** of `Clinic_Efficiency_Manager.xlsx` to your team's secure shared drive. Give it a clear name, e.g. `Clinic_Efficiency_Manager_SiteA.xlsx`.
 2. **Settings sheet**
    * *Service name* and *Organisation*: shown on the dashboard header.
    * *First month of data*: the first month in the Report-month drop-down.
-   * *Late cancellation threshold*: a cancellation with less notice than this counts as *late* (default 2 days).
+   * *Late cancellation threshold*: a cancellation with less notice than this counts as *late* (default 2 days). A cancellation with no *Date Cancelled* shows *Unknown* and is not counted as late.
    * *Priorities & wait targets*: target weeks from referral to first appointment for each priority.
    * *Team*: every clinician and support worker. These names feed the Clinician and Staff drop-downs.
-   * *KPI targets*: review each target and *watch margin* with your service lead.
+   * *KPI targets*: review each target and *watch margin* with your service lead. Targets marked *Local choice* have no published source.
 3. **Lists sheet**: change clinics / localities, categories, referral sources and reasons to match your service. Don't rename the grey SYSTEM lists.
 4. **Delete the EXAMPLE rows** in Referrals, Appointments and Staffing.
 
@@ -42,7 +44,7 @@ Tips:
 
 Good practice that the KPIs will reward:
 * Refill cancelled slots from the top of *Book Next* and mark **Slot Refilled? = Yes**.
-* Send reminders (SMS or phone) 48–72 hours ahead to cut DNAs.
+* Send **two reminders** (SMS or phone), about 3 days and 1 day before, to cut DNAs.
 * Hold a short weekly "waiting list huddle" using the Dashboard and Book Next.
 
 ## 4. Reading the Dashboard
@@ -51,6 +53,7 @@ Good practice that the KPIs will reward:
 * The **Key points** line summarises the month in one sentence.
 * Each **tile** shows the value, the target, last month's value and a status:
   * ✔ **On target**, ● **Watch** (within the margin), ✖ **Off target**.
+  * **No data** means there was nothing to measure that month. It is not zero and it is not scored. Line charts in Excel draw no point for that month. LibreOffice draws it as zero, so trust the tile.
   * Context-only measures show ▲/▼ change on last month instead.
   * Hover over a tile's title to see its definition.
 * **Charts** show the 12 months up to the report month. The "now" charts use the report month's as-at date.

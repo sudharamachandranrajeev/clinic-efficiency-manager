@@ -14,6 +14,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 ERRORS = ("#REF!", "#NAME?", "#VALUE!", "#DIV/0!", "#N/A", "#NUM!", "#NULL!")
+NA_ON_PURPOSE = ("Chart Data",)   # sheets where #N/A means "no data, draw no point"
 
 
 def recalculate_many(paths: list, out_dir: str | Path) -> list[Path]:
@@ -51,7 +52,7 @@ def scan_errors(path: str | Path, skip_sheets: tuple[str, ...] = ()) -> dict[str
             continue
         for row in ws.iter_rows():
             for c in row:
-                if isinstance(c.value, str) and c.value in ERRORS:
+                if isinstance(c.value, str) and c.value in ERRORS and not (c.value == "#N/A" and ws.title in NA_ON_PURPOSE):
                     found.setdefault(c.value, []).append(f"{ws.title}!{c.coordinate}")
     wb.close()
     return found

@@ -8,11 +8,13 @@ import pytest
 from openpyxl import load_workbook
 
 from clinic_manager.sample_data import generate
+from clinic_manager.schema import ROOT
 from clinic_manager.verify import recalculate, scan_errors
 from clinic_manager.workbook import build_workbook
 from clinic_manager.workbook import metrics as M
 
-pytestmark = pytest.mark.skipif(not (shutil.which("soffice") or shutil.which("libreoffice")), reason="LibreOffice not installed")
+LO = (ROOT / "tools" / "libreoffice" / "program" / "soffice.exe").exists() or shutil.which("soffice") or shutil.which("libreoffice")
+pytestmark = pytest.mark.skipif(not LO, reason="LibreOffice not installed")
 
 DEMO_START = date(2024, 10, 1)
 
@@ -36,13 +38,13 @@ def reference(ds, month: date, loc: str | None):
     dna = sum(a["outcome"] == "DNA" for a in appts)
     return {
         "wl_total": len(wl),
-        "avg_wait_wks": (sum((asat - r["date"]).days for r in wl) / len(wl) / 7) if wl else 0,
-        "longest_wks": max(((asat - r["date"]).days / 7 for r in wl), default=0),
+        "avg_wait_wks": (sum((asat - r["date"]).days for r in wl) / len(wl) / 7) if wl else None,
+        "longest_wks": max(((asat - r["date"]).days / 7 for r in wl), default=None),
         "wl_52": sum((asat - r["date"]).days > 364 for r in wl),
         "referrals": sum(month <= r["date"] <= eom for r in refs),
         "first_seen": sum(r["id"] in first and month <= first[r["id"]] <= eom for r in refs),
         "appts": len(appts),
-        "dna_rate": dna / (att + dna) if att + dna else 0,
+        "dna_rate": dna / (att + dna) if att + dna else None,
         "discharges": sum(month <= d["date"] <= eom for d in ds.discharges
                           if loc is None or next(r["location"] for r in ds.referrals if r["id"] == d["ref"]) == loc),
     }
@@ -69,7 +71,10 @@ def test_demo_workbook_matches_reference(tmp_path_factory, demo, loc):
         ref = reference(demo, month, None if loc == "All" else loc)
         for key, expected in ref.items():
             got = row[M.metric_col(key) - 1]
-            assert got == pytest.approx(expected, abs=1e-6), (loc, month, key)
+            if expected is None:          # nothing to measure: blank, never a made-up zero
+                assert got in (None, ""), (loc, month, key)
+            else:
+                assert got == pytest.approx(expected, abs=1e-6), (loc, month, key)
     wb.close()
 
 

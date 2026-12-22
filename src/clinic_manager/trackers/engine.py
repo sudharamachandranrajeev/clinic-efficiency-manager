@@ -622,6 +622,7 @@ def build_guide(wb, spec: dict) -> None:
               ("-", "If you add a value to a drop-down list (Settings sheet), it appears in the filters straight away."),
               ("-", "Dark dashboard looks best at 90% zoom on a wide screen."),
               ("h", "Information governance and file safety"),
+              ("-", "This is an analysis aid, not your booking system or official waiting-list record. Compare it with your main system regularly."),
               ("-", "This is a plain .xlsx file. It contains no macros, scripts, add-ins, external links, data connections or embedded objects."),
               ("-", "Use pseudonymised patient references only. Do not type names, addresses, phone numbers, dates of birth or national health ID numbers."),
               ("-", "Free-text boxes: record facts only. Keep clinical detail in the clinical record, not here."),
