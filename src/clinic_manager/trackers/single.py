@@ -31,7 +31,7 @@ MONTHS_N = 48          # rows on Monthly and Service Figures
 CHART_BACK = 24        # months of history on each chart (ending at the chosen month)
 MAX_H = 6              # longest forecast the charts make room for
 SERIES_N = CHART_BACK + MAX_H
-STATUSES = ("Act now", "Watch", "On track", "Improving")
+STATUSES = ("Act now", "Watch", "On track", "Improving", "No data")
 
 AREAS = [SERVICE] + list(SPECS.values())
 HEADLINE = {"service": "Avg wait (weeks)", "discharge": "Resolved or improved %", "workqueue": "Avg days to action",
@@ -41,7 +41,7 @@ ACTIONS = {
     ("service", "Waiting list size"): "Match capacity to demand: refill cancelled slots, validate the list for duplicates, add sessions if the gap persists.",
     ("service", "Avg wait (weeks)"): "Book the longest waiters first, refill every cancellation from the reserve list, review clinic templates.",
     ("service", "Seen within target %"): "Prioritise patients close to their target date and protect new-patient slots in every clinic.",
-    ("service", "DNA rate %"): "Send reminders 2 to 3 days before, confirm contact details at booking, offer phone or video review.",
+    ("service", "DNA rate %"): "Send two reminders, about 3 days and 1 day before, confirm contact details at booking, offer phone or video review.",
     ("service", "Clinic utilisation %"): "Fill gaps from the reserve list and check slot lengths match the work done.",
     ("service", "Appointments attended"): "Look for clinics lost to sickness or leave and for cancellations left unfilled.",
     ("discharge", "Avg days in service"): "Set goals and a planned discharge date at the first contact; review long episodes monthly.",
@@ -60,7 +60,7 @@ ACTIONS = {
     ("cancellations", "Slots refilled"): "Phone the reserve list as soon as a slot frees up and keep the list current.",
     ("cancellations", "Refill rate %"): "Use the Match Finder for every cancellation and grow the list of short-notice patients.",
     ("cancellations", "Minutes recovered"): "Refill the longest slots first: they recover the most clinic time.",
-    ("cancellations", "Avg notice (days)"): "Ask patients to cancel early in every reminder and send reminders a week ahead.",
+    ("cancellations", "Avg notice (days)"): "Ask patients to cancel early at booking and in both reminders (about 3 days and 1 day before).",
 }
 
 
@@ -81,15 +81,18 @@ def key_of(m: dict) -> str:
     return f"{m['area']['short']} · {m['f']['header']}"
 
 
-# ============================================================ the human-owned rule
+# ============================================================ the status rule
 def status_formula(verdict: str, outlook: str) -> str:
     """Excel formula giving one of STATUSES for a metric.
 
     verdict: cell holding "Improved" / "Worse" / "Flat" / "Tracked" / "No data"  (recent period vs previous period)
     outlook: cell holding "Improving" / "Worsening" / "Steady" / "Tracked" / "Not enough data"  (where the trend line points)
     """
-    # TODO(human): combine the past (verdict) and the future (outlook) into one status.
-    return f'=IF({verdict}="Worse","Watch","On track")'
+    # What has happened counts for more than the forecast: a forecast alone can raise a Watch, never an Act now or Improving.
+    return (f'=IF(AND({verdict}="No data",{outlook}="Not enough data"),"No data",'
+            f'IF(AND({verdict}="Worse",{outlook}="Worsening"),"Act now",'
+            f'IF(OR({verdict}="Worse",{outlook}="Worsening"),"Watch",'
+            f'IF({verdict}="Improved","Improving","On track"))))')
 
 
 # ============================================================ sheets
@@ -526,6 +529,8 @@ def build_guide(wb) -> None:
         ("h", "Reading the Overview"),
         ("-", "Area cards: ▲ = measures that got better, ▼ = measures that got worse, comparing the recent months with the months before."),
         ("-", "Getting better / Getting worse: the biggest changes, largest first."),
+        ("-", "Status: Act now = got worse and still heading the wrong way. Watch = one of the two. Improving = got better and not forecast to slip. "
+              "On track = no meaningful change. No data = not enough figures yet."),
         ("-", "Areas to improve: measures flagged Act now or Watch, with a suggested action. Rewrite the actions on the Analysis sheet (column O) to suit your team."),
         ("-", "Trend and forecast: pick any measure. Solid line = what happened. Dashed line = where a straight-line trend would take it."),
         ("-", "'Compare (months)' sets how many recent months are compared with the same number before them. 'Forecast (months)' sets how far ahead to project."),
@@ -537,6 +542,7 @@ def build_guide(wb) -> None:
         ("-", "Ask whoever maintains this tool to run:  python -m clinic_manager.trackers single NEW.xlsx OLD1.xlsx OLD2.xlsx ..."),
         ("-", "Give it any of the separate tracker files, a Service Impact file (for the core figures) or an older copy of this workbook. Drop-down lists and settings are not carried across: check Settings afterwards."),
         ("h", "Information governance and file safety"),
+        ("-", "This is an analysis aid, not your booking system or official waiting-list record. Compare it with your main system regularly."),
         ("-", "This is a plain .xlsx file. It contains no macros, scripts, add-ins, external links, data connections or embedded objects."),
         ("-", "Use pseudonymised patient references only. Do not type names, addresses, phone numbers, dates of birth or national health ID numbers."),
         ("-", "Free-text boxes: record facts only. Keep clinical detail in the clinical record, not here."),

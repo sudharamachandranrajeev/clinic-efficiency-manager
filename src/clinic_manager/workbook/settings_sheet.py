@@ -5,6 +5,7 @@ from datetime import date
 
 from openpyxl.worksheet.datavalidation import DataValidation
 
+from ..docgen import target_basis
 from ..schema import load_kpis, load_schema
 from . import styles as S
 
@@ -48,10 +49,10 @@ def build_settings(wb, staff: list[dict], start_month: date) -> None:
     ws = wb.create_sheet("Settings")
     ws.sheet_properties.tabColor = S.NAVY
     ws.sheet_view.showGridLines = False
-    S.title_band(ws, "Settings", "Local configuration: targets, lists and team. Yellow cells are editable.", 18)
+    S.title_band(ws, "Settings", "Local configuration: targets, lists and team. Yellow cells are editable.", 19)
     ws.cell(3, 1, "Changing a list here updates every drop-down in the workbook. Items marked SYSTEM are used by formulas, so don't rename them.").font = S.font(9, italic=True, color=S.INK_2)
     widths = {"A": 2, "B": 40, "C": 30, "D": 2, "E": 20, "F": 14, "G": 2, "H": 24, "I": 28, "J": 7, "K": 7,
-              "L": 2, "M": 30, "N": 11, "O": 10, "P": 12, "Q": 9, "R": 16}
+              "L": 2, "M": 30, "N": 11, "O": 10, "P": 12, "Q": 9, "R": 16, "S": 34}
     for k, v in widths.items():
         ws.column_dimensions[k].width = v
 
@@ -87,6 +88,7 @@ def build_settings(wb, staff: list[dict], start_month: date) -> None:
         p = schema["priorities"][i] if i < len(schema["priorities"]) else None
         _input(ws.cell(PRIO_FIRST + i, 5, p["name"] if p else None))
         _input(ws.cell(PRIO_FIRST + i, 6, p["target_weeks"] if p else None), "0")
+    ws.cell(PRIO_FIRST + PRIO_ROWS, 5, "Default weeks are a local choice.").font = S.font(8, italic=True, color=S.MUTED)
     pe = PRIO_FIRST + PRIO_ROWS - 1
     S.add_name(wb, "prio_name", f"Settings!$E${PRIO_FIRST}:$E${pe}")
     S.add_name(wb, "prio_weeks", f"Settings!$F${PRIO_FIRST}:$F${pe}")
@@ -121,8 +123,8 @@ def build_settings(wb, staff: list[dict], start_month: date) -> None:
     S.add_name(wb, "list_staff", f"OFFSET(Settings!$H${STAFF_FIRST},0,0,MAX(1,COUNTA(Settings!$H${STAFF_FIRST}:$H${se})),1)")
 
     # ---- KPI targets ----
-    _section(ws, 5, 13, "KPI targets (RAG thresholds on the dashboard)", 6)
-    for j, h in enumerate(["KPI", "Better when", "Target", "Watch margin", "Unit", "KPI id"]):
+    _section(ws, 5, 13, "KPI targets (RAG thresholds on the dashboard)", 7)
+    for j, h in enumerate(["KPI", "Better when", "Target", "Watch margin", "Unit", "KPI id", "Default target basis"]):
         _hdr(ws, 6, 13 + j, h)
     dv_dir = DataValidation(type="list", formula1='"higher,lower,info"', allow_blank=False)
     ws.add_data_validation(dv_dir)
@@ -138,6 +140,7 @@ def build_settings(wb, staff: list[dict], start_month: date) -> None:
         u.font = S.font(9, color=S.MUTED)
         i_ = ws.cell(r, 18, k["id"])
         i_.font = S.font(9, color=S.MUTED)
+        ws.cell(r, 19, target_basis(k)).font = S.font(9, color=S.MUTED)
         S.add_name(wb, f"dir_{k['id']}", f"Settings!$N${r}")
         S.add_name(wb, f"tgt_{k['id']}", f"Settings!$O${r}")
         S.add_name(wb, f"amb_{k['id']}", f"Settings!$P${r}")

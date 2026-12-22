@@ -36,7 +36,7 @@ locked-down healthcare PCs.
 ## Key Features
 
 * **24 KPIs, red / amber / green** – access and waiting, flow and demand, appointments, workforce and outcomes, each against an editable target.
-* **14 trend charts** – 12 months of waiting list, demand vs capacity, waiting times, DNAs and cancellations, staff hours and more.
+* **14 trend charts** – 12 months of waiting list, demand vs activity, waiting times, DNAs and cancellations, staff hours and more.
 * **Report-month and clinic / locality filters** – pick a month and a clinic and every tile and chart updates.
 * **Book Next** – a prioritised booking queue of unbooked patients ordered by target date, with *Overdue* and *Due within 2 weeks* flags.
 * **Trackers that calculate themselves** – status, wait clock, target date, breach flag and wait band are worked out on the Referrals sheet.
@@ -63,6 +63,7 @@ locked-down healthcare PCs.
 | **Lists** | Every drop-down list (clinics, categories, reasons, and more) |
 | **KPI Guide** | Definition, target and rationale for every KPI |
 | **Calc** | Transparent calculation engine: every monthly figure behind the dashboard |
+| **Chart Data** | Copy of the monthly figures that feeds the line charts. `#N/A` there means no data |
 
 </details>
 
@@ -73,7 +74,7 @@ locked-down healthcare PCs.
 |---|---|---|---|
 | Waiting list | Referrals received | DNA rate | Staff availability |
 | Average wait (weeks) | New patients seen | Patient cancellation rate | Sickness absence |
-| Longest wait (weeks) | Demand : capacity | Service cancellation rate | Clinics cancelled (staffing) |
+| Longest wait (weeks) | Demand : activity | Service cancellation rate | Clinics cancelled (staffing) |
 | % waiting within target | Wait of patients seen | Late cancellations | Clinical time utilisation |
 | Waiting 52+ weeks | % seen within target | Slots lost | Review : New ratio |
 | Clearance time (weeks) | Discharges | Booked slot utilisation | Average episode length |
@@ -86,7 +87,7 @@ Every target is editable on the **Settings** sheet. Definitions are in [docs/KPI
 
 * **Book in the right order.** *Book Next* always shows who should get the next slot, so long waiters aren't missed.
 * **See lost capacity.** DNAs, late cancellations and unfilled slots are counted, with their reasons.
-* **Match capacity to demand.** Referrals vs new patients seen, the demand : capacity ratio and clearance time show early when the list will grow.
+* **Match capacity to demand.** Referrals vs new patients seen, the demand : activity ratio and clearance time show early when the list will grow.
 * **Plan around real staffing.** Availability, sickness and admin/travel time show how many clinical hours exist.
 * **Watch the tail.** The longest wait, 52+ week waits and the wait-band chart keep the oldest referrals visible.
 
@@ -200,7 +201,7 @@ This project uses the following open source software:
 
 ### Disclaimer
 
-This is an operational management tool, not a clinical system or medical device. Default targets are configurable starting
+This is an analysis aid, not a booking system, an official waiting-list record, a clinical system or a medical device. Default targets are configurable starting
 points, not official national standards. Confirm the targets that apply to your service with your
 organisation. The demo data is entirely fictional.
 

@@ -352,7 +352,8 @@ CANCELLATIONS = {
                 col("filled_date", "Date Filled", "date", 12),
                 col("notes", "Notes", width=24),
                 col("notice", "Notice (days)", "int", 9, fmt="0", calc='IF(OR([cancel_date]="",[date]=""),"",[date]-[cancel_date])'),
-                col("late", "Late Cancel?", width=9, calc='IF([id]="","",IF(AND([notice]<>"",[notice]<set_late_days),"Yes","No"))'),
+                col("late", "Late Cancel?", width=9, calc='IF([id]="","",IF([notice]="","Unknown",IF([notice]<set_late_days,"Yes","No")))',
+                    help="'Unknown' = a date is missing. Not counted as late."),
                 col("mins_lost", "Mins Lost", "int", 9, fmt="0", calc='IF([id]="","",IF([status]="Filled",0,[mins]))'),
                 col("matches", "Reserve Matches", "int", 10, fmt="0",
                     calc='IF(OR([id]="",[status]<>"Open"),"",'

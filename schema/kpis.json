@@ -1,5 +1,5 @@
 {
-  "$comment": "KPI catalogue. 'metric' is the key of the monthly metric in the workbook Calc sheet (see src/clinic_manager/workbook/metrics.py). Targets are LOCAL DEFAULTS. Every team should review them in the Settings sheet. direction: higher = higher is better, lower = lower is better, info = no target (context only). amber = how far past the target a value can be and still count as 'Watch' rather than 'Off target'.",
+  "$comment": "KPI catalogue. 'metric' is the key of the monthly metric in the workbook Calc sheet (see src/clinic_manager/workbook/metrics.py). Targets are LOCAL DEFAULTS. target_basis = \"local choice\" marks a target with no published source found. Every team should review them in the Settings sheet. direction: higher = higher is better, lower = lower is better, info = no target (context only). amber = how far past the target a value can be and still count as 'Watch' rather than 'Off target'.",
   "kpis": [
     {
       "id": "wl_total",
@@ -43,7 +43,7 @@
       "target": 0.9,
       "amber": 0.1,
       "definition": "Share of the waiting list not yet past its priority target date (Settings > Priorities).",
-      "why": "The default routine target of 13 weeks is a configurable starting point. Confirm the referral-to-treatment target that applies to your service."
+      "why": "The default target weeks (urgent 4, routine 13) are a local choice. Confirm the referral-to-treatment target that applies to your service."
     },
     {
       "id": "wl_52",
@@ -91,14 +91,14 @@
     },
     {
       "id": "demand_ratio",
-      "name": "Demand : capacity",
+      "name": "Demand : activity",
       "group": "Flow & demand",
       "unit": "ratio",
       "direction": "lower",
       "target": 1.0,
       "amber": 0.1,
       "definition": "Referrals received ÷ (new patients seen + removals before being seen) in the month.",
-      "why": "Above 1.0 the waiting list grows."
+      "why": "Above 1.0 the waiting list grows. This compares demand with patients seen, not with the slots you could have offered."
     },
     {
       "id": "wait_seen_wks",
@@ -142,7 +142,7 @@
       "target": 0.08,
       "amber": 0.03,
       "definition": "DNAs ÷ (Attended + DNA) in the month.",
-      "why": "Every DNA is a lost slot. Use SMS/phone reminders and partial booking."
+      "why": "Every DNA is a lost slot. Send two reminders, about 3 days and 1 day before, and use partial booking."
     },
     {
       "id": "pt_cancel_rate",
@@ -174,7 +174,7 @@
       "direction": "info",
       "target": null,
       "amber": null,
-      "definition": "Cancellations made with less notice than the Settings threshold.",
+      "definition": "Cancellations made with less notice than the Settings threshold. A cancellation with no date is \"Unknown\" and is not counted.",
       "why": "Late cancellations are hard to refill."
     },
     {
@@ -195,6 +195,7 @@
       "unit": "pct",
       "direction": "higher",
       "target": 0.9,
+      "target_basis": "local choice",
       "amber": 0.05,
       "definition": "Attended ÷ (Attended + DNA + patient-cancelled slots not refilled).",
       "why": "Share of booked capacity actually used."
@@ -239,6 +240,7 @@
       "unit": "pct",
       "direction": "higher",
       "target": 0.65,
+      "target_basis": "local choice",
       "amber": 0.1,
       "definition": "Attended appointment minutes ÷ clinical hours available (Staffing) in the month. Team-wide: most meaningful with Clinic = All.",
       "why": "How much available clinical time turns into patient contact."
@@ -250,6 +252,7 @@
       "unit": "ratio",
       "direction": "lower",
       "target": 3.0,
+      "target_basis": "local choice",
       "amber": 1.0,
       "definition": "Attended review appointments ÷ attended new appointments in the month.",
       "why": "A high ratio can mean patients are being held on caseload. Check discharge criteria."

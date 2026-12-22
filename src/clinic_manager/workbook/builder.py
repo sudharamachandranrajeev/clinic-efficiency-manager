@@ -18,7 +18,7 @@ from .other_sheets import build_book_next, build_home, build_kpi_guide
 from .settings_sheet import build_lists, build_settings
 
 SHEET_ORDER = ["Home", "Dashboard", "Book Next", "Referrals", "Appointments", "Discharges", "Staffing",
-               "Settings", "Lists", "KPI Guide", "Calc"]
+               "Settings", "Lists", "KPI Guide", "Calc", "Chart Data"]
 
 TEMPLATE_STAFF = [{"name": "Example Clinician (replace me)", "role": "Senior Clinic Specialist", "band": "7", "wte": 1.0}]
 

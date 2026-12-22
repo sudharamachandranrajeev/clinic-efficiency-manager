@@ -4,6 +4,8 @@ plus snapshot breakdowns used by the dashboard charts.
 Formula placeholders (resolved per row):
   {S} month start   {E} month end   {A} as-at date (month end, or today if sooner)
   {C} clinic/locality criterion ("*" = all)   {m:key} another metric in the same row
+Averages, rates and ratios return "" when there is nothing to measure: the dashboard shows "No data"
+instead of scoring a made-up 0% or 100%.
 All formulas use Excel-2007-era functions (plus MINIFS) so they calculate in
 Excel 2019/2021/2024/365 and in LibreOffice.
 """
@@ -16,6 +18,7 @@ from . import styles as S
 from .settings_sheet import list_cell, staff_cell
 
 SHEET = "Calc"
+CHART_SHEET = "Chart Data"          # same layout as Calc, with #N/A for "no data" so Excel line charts draw no point
 HDR = 6
 FIRST = 7
 MONTHS = 12
@@ -31,24 +34,24 @@ METRICS: list[tuple[str, str, str, str]] = [
     # --- access ---
     ("wl_total", "Waiting list", "count", f"COUNTIFS({WL})"),
     ("wl_over", "Waiting past target", "count", f'COUNTIFS({WL},ref_target_date,"<"&{{A}})'),
-    ("pct_within", "% within target", "pct", "IF({m:wl_total}=0,1,1-{m:wl_over}/{m:wl_total})"),
-    ("wl_52", "Waiting 52+ wks", "count", 'COUNTIFS(ref_date,"<"&{A}-364,ref_wait_end,">"&{A},ref_location,{C})'),
-    ("avg_wait_wks", "Average wait (wks)", "weeks", f"IF({{m:wl_total}}=0,0,({{A}}-AVERAGEIFS(ref_date,{WL}))/7)"),
-    ("longest_wks", "Longest wait (wks)", "weeks", f"IF({{m:wl_total}}=0,0,({{A}}-MINIFS(ref_date,{WL}))/7)"),
+    ("pct_within", "% within target", "pct", "IF({m:wl_total}=0,\"\",1-{m:wl_over}/{m:wl_total})"),
+    ("wl_52", "Waiting 52+ wks", "count", 'IF(COUNTIFS(ref_date,"<="&{A},ref_location,{C})=0,"",COUNTIFS(ref_date,"<"&{A}-364,ref_wait_end,">"&{A},ref_location,{C}))'),
+    ("avg_wait_wks", "Average wait (wks)", "weeks", f'IF({{m:wl_total}}=0,"",({{A}}-AVERAGEIFS(ref_date,{WL}))/7)'),
+    ("longest_wks", "Longest wait (wks)", "weeks", f'IF({{m:wl_total}}=0,"",({{A}}-MINIFS(ref_date,{WL}))/7)'),
     ("wl_prev", "Waiting list at start", "count", 'COUNTIFS(ref_date,"<="&({S}-1),ref_wait_end,">"&({S}-1),ref_location,{C})'),
     ("net_change", "Net change in list", "count", "{m:wl_total}-{m:wl_prev}"),
     # --- flow ---
     ("referrals", "Referrals received", "count", 'COUNTIFS(ref_date,">="&{S},ref_date,"<="&{E},ref_location,{C})'),
     ("first_seen", "New patients seen", "count", 'COUNTIFS(ref_first_seen,">="&{S},ref_first_seen,"<="&{E},ref_location,{C})'),
     ("removed", "Removed before seen", "count", 'COUNTIFS(dis_date,">="&{S},dis_date,"<="&{E},dis_seen,"No",dis_location,{C})'),
-    ("demand_ratio", "Demand : capacity", "ratio", "IF(({m:first_seen}+{m:removed})=0,0,{m:referrals}/({m:first_seen}+{m:removed}))"),
+    ("demand_ratio", "Demand : activity", "ratio", 'IF(({m:first_seen}+{m:removed})=0,"",{m:referrals}/({m:first_seen}+{m:removed}))'),
     ("wait_seen_wks", "Wait of patients seen (wks)", "weeks",
-     'IFERROR(AVERAGEIFS(ref_days_to_seen,ref_first_seen,">="&{S},ref_first_seen,"<="&{E},ref_location,{C})/7,0)'),
+     'IFERROR(AVERAGEIFS(ref_days_to_seen,ref_first_seen,">="&{S},ref_first_seen,"<="&{E},ref_location,{C})/7,"")'),
     ("pct_seen_in_target", "% seen within target", "pct",
-     'IF({m:first_seen}=0,0,COUNTIFS(ref_first_seen,">="&{S},ref_first_seen,"<="&{E},ref_location,{C},ref_seen_in_target,"Yes")/{m:first_seen})'),
+     'IF({m:first_seen}=0,"",COUNTIFS(ref_first_seen,">="&{S},ref_first_seen,"<="&{E},ref_location,{C},ref_seen_in_target,"Yes")/{m:first_seen})'),
     ("seen_window", "New seen (rolling window)", "count",
      'COUNTIFS(ref_first_seen,">"&({A}-set_review_weeks*7),ref_first_seen,"<="&{A},ref_location,{C})'),
-    ("clearance_wks", "Clearance time (wks)", "weeks", "IF({m:seen_window}=0,0,{m:wl_total}/({m:seen_window}/set_review_weeks))"),
+    ("clearance_wks", "Clearance time (wks)", "weeks", 'IF({m:seen_window}=0,"",{m:wl_total}/({m:seen_window}/set_review_weeks))'),
     # --- appointments ---
     ("appts", "Appointments (all)", "count", f"COUNTIFS({IN_M_APPT})"),
     ("attended", "Attended", "count", f'COUNTIFS({IN_M_APPT},appt_outcome,"Attended")'),
@@ -58,14 +61,14 @@ METRICS: list[tuple[str, str, str, str]] = [
     ("booked", "Still booked", "count", f'COUNTIFS({IN_M_APPT},appt_outcome,"Booked")'),
     ("att_new", "Attended - new", "count", f'COUNTIFS({IN_M_APPT},appt_outcome,"Attended",appt_type,"New")'),
     ("att_review", "Attended - review", "count", f'COUNTIFS({IN_M_APPT},appt_outcome,"Attended",appt_type,"Review")'),
-    ("dna_rate", "DNA rate", "pct", "IF(({m:attended}+{m:dna})=0,0,{m:dna}/({m:attended}+{m:dna}))"),
-    ("pt_cancel_rate", "Patient cancellation rate", "pct", "IF({m:appts}=0,0,{m:pt_cancel}/{m:appts})"),
-    ("svc_cancel_rate", "Service cancellation rate", "pct", "IF({m:appts}=0,0,{m:svc_cancel}/{m:appts})"),
+    ("dna_rate", "DNA rate", "pct", 'IF(({m:attended}+{m:dna})=0,"",{m:dna}/({m:attended}+{m:dna}))'),
+    ("pt_cancel_rate", "Patient cancellation rate", "pct", 'IF({m:appts}=0,"",{m:pt_cancel}/{m:appts})'),
+    ("svc_cancel_rate", "Service cancellation rate", "pct", 'IF({m:appts}=0,"",{m:svc_cancel}/{m:appts})'),
     ("late_cancels", "Late cancellations", "count", f'COUNTIFS({IN_M_APPT},appt_late,"Yes")'),
     ("slots_lost", "Slots lost", "count", f'COUNTIFS({IN_M_APPT},appt_lost,"Yes")'),
     ("refilled", "Cancelled slots refilled", "count", f'COUNTIFS({IN_M_APPT},appt_refilled,"Yes")'),
-    ("slot_util", "Booked slot utilisation", "pct", "IF(({m:attended}+{m:slots_lost})=0,0,{m:attended}/({m:attended}+{m:slots_lost}))"),
-    ("new_review", "Review : New ratio", "ratio", "IF({m:att_new}=0,0,{m:att_review}/{m:att_new})"),
+    ("slot_util", "Booked slot utilisation", "pct", 'IF(({m:attended}+{m:slots_lost})=0,"",{m:attended}/({m:attended}+{m:slots_lost}))'),
+    ("new_review", "Review : New ratio", "ratio", 'IF({m:att_new}=0,"",{m:att_review}/{m:att_new})'),
     ("att_mins", "Attended minutes", "count", f'SUMIFS(appt_mins,{IN_M_APPT},appt_outcome,"Attended")'),
     # --- workforce (team-wide) ---
     ("contracted", "Contracted hrs", "hours", "SUMIFS(stf_contracted,stf_month,{S})"),
@@ -75,14 +78,14 @@ METRICS: list[tuple[str, str, str, str]] = [
     ("al_hrs", "Annual leave hrs", "hours", "SUMIFS(stf_annual_leave,stf_month,{S})"),
     ("sick_hrs", "Sickness hrs", "hours", "SUMIFS(stf_sickness,stf_month,{S})"),
     ("train_hrs", "Training & other hrs", "hours", "SUMIFS(stf_training,stf_month,{S})+SUMIFS(stf_other_absence,stf_month,{S})"),
-    ("clinics_cancelled", "Clinics cancelled", "count", "SUMIFS(stf_clinics_cancelled,stf_month,{S})"),
-    ("staff_avail", "Staff availability", "pct", "IF({m:contracted}=0,0,{m:available}/{m:contracted})"),
-    ("sickness_pct", "Sickness absence", "pct", "IF({m:contracted}=0,0,{m:sick_hrs}/{m:contracted})"),
-    ("clin_util", "Clinical time utilisation", "pct", "IF({m:clinical}=0,0,{m:att_mins}/60/{m:clinical})"),
+    ("clinics_cancelled", "Clinics cancelled", "count", 'IF(COUNTIFS(stf_month,{S})=0,"",SUMIFS(stf_clinics_cancelled,stf_month,{S}))'),
+    ("staff_avail", "Staff availability", "pct", 'IF({m:contracted}=0,"",{m:available}/{m:contracted})'),
+    ("sickness_pct", "Sickness absence", "pct", 'IF({m:contracted}=0,"",{m:sick_hrs}/{m:contracted})'),
+    ("clin_util", "Clinical time utilisation", "pct", 'IF({m:clinical}=0,"",{m:att_mins}/60/{m:clinical})'),
     # --- outcomes ---
     ("discharges", "Discharges", "count", "COUNTIFS(dis_month,{S},dis_location,{C})"),
-    ("episode_wks", "Avg episode (wks)", "weeks", "IFERROR(AVERAGEIFS(dis_episode_days,dis_month,{S},dis_location,{C})/7,0)"),
-    ("avg_contacts", "Avg contacts per episode", "ratio", 'IFERROR(AVERAGEIFS(dis_contacts,dis_month,{S},dis_location,{C},dis_seen,"Yes"),0)'),
+    ("episode_wks", "Avg episode (wks)", "weeks", 'IFERROR(AVERAGEIFS(dis_episode_days,dis_month,{S},dis_location,{C})/7,"")'),
+    ("avg_contacts", "Avg contacts per episode", "ratio", 'IFERROR(AVERAGEIFS(dis_contacts,dis_month,{S},dis_location,{C},dis_seen,"Yes"),"")'),
     ("target_pct_within", "Target: % within", "pct", "tgt_pct_within"),
 ]
 
@@ -218,7 +221,7 @@ def build_calc(wb, staff_count: int) -> dict:
             f'=IF({sc}="","",COUNTIFS(appt_clinician,{sc},appt_month,sel_month,appt_outcome,"Attended",appt_type,"New"))',
             f'=IF({sc}="","",COUNTIFS(appt_clinician,{sc},appt_month,sel_month,appt_outcome,"Attended",appt_type,"Review"))',
             f'=IF({sc}="","",COUNTIFS(appt_clinician,{sc},appt_month,sel_month,appt_outcome,"DNA"))',
-            f'=IF({sc}="","",IF(N(C{{r}})=0,0,SUMIFS(appt_mins,appt_clinician,{sc},appt_month,sel_month,appt_outcome,"Attended")/60/C{{r}}))',
+            f'=IF({sc}="","",IF(N(C{{r}})=0,"",SUMIFS(appt_mins,appt_clinician,{sc},appt_month,sel_month,appt_outcome,"Attended")/60/C{{r}}))',
         ])
     first_r = row + 2
     rows_ = [[v.replace("{r}", str(first_r + i)) for v in rr] for i, rr in enumerate(rows_)]
@@ -244,4 +247,22 @@ def build_calc(wb, staff_count: int) -> dict:
                f'OFFSET({SHEET}!${L2}${HDR + 1},0,0,1+COUNTA(lst_locations),1)')
     ws.column_dimensions[L].width = 12
     ws.column_dimensions[L2].width = 24
+    _build_chart_data(wb, last_col)
     return pos
+
+
+def _build_chart_data(wb, last_col: int) -> None:
+    """Copy of the monthly table for the line charts. Excel draws a blank text cell as zero but skips #N/A."""
+    ws = wb.create_sheet(CHART_SHEET)
+    ws.sheet_properties.tabColor = "8A94A6"
+    ws.sheet_view.showGridLines = False
+    S.title_band(ws, "Chart Data", "Feeds the dashboard line charts. #N/A here is deliberate: it means no data, so Excel draws no point.", 16)
+    for c in range(1, last_col + 1):
+        h = ws.cell(HDR, c, wb[SHEET].cell(HDR, c).value)
+        h.font, h.fill, h.alignment = S.font(8, True, S.WHITE), S.fill(S.HEADER_CALC), S.align("center", wrap=True)
+        ws.column_dimensions[S.col(c)].width = 11
+        for r in range(FIRST, LAST + 1):
+            src = f"{SHEET}!{S.col(c)}{r}"
+            cell = ws.cell(r, c, f"={src}" if c < FIRST_METRIC_COL else f"=IF(ISNUMBER({src}),{src},NA())")
+            cell.number_format, cell.font = wb[SHEET].cell(r, c).number_format, S.font(9, color=S.MUTED)
+    ws.row_dimensions[HDR].height = 42

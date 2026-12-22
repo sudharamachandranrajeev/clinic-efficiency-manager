@@ -6,6 +6,7 @@ from openpyxl.styles import Protection
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from .. import __version__
+from ..docgen import target_basis
 from ..schema import load_kpis, load_schema
 from . import styles as S
 
@@ -80,6 +81,7 @@ def build_home(wb, demo: bool) -> None:
         ("Lists", "Drop-down options."),
         ("KPI Guide", "What each KPI means, how it is calculated and why it matters."),
         ("Calc", "Calculation engine (read-only). Useful for checking figures."),
+        ("Chart Data", "Feeds the line charts. #N/A there means no data, so Excel draws no point."),
     ]
     for name, desc in sheets:
         c = ws.cell(r, 2, name)
@@ -102,14 +104,15 @@ def build_home(wb, demo: bool) -> None:
     r += 1
 
     heading("Information governance")
-    ig = ("Record a pseudonymised Patient Ref only. Never enter names, addresses, dates of birth or national health ID numbers. "
+    ig = ("This is an analysis aid, not your booking system or official waiting-list record. Compare it with your main system regularly. "
+          "Record a pseudonymised Patient Ref only. Never enter names, addresses, dates of birth or national health ID numbers. "
           "Keep the file on an organisation-approved secure network location with access limited to the team, following your organisation's "
           "information governance and records management policies (GDPR / data protection). "
           "Link Patient Refs to identifiable records only inside your clinical system.")
     ws.merge_cells(start_row=r, start_column=2, end_row=r, end_column=3)
     c = ws.cell(r, 2, ig)
     c.font, c.alignment = S.font(10), S.align(wrap=True, v="top")
-    ws.row_dimensions[r].height = 58
+    ws.row_dimensions[r].height = 72
     r += 2
 
     heading("About")
@@ -227,17 +230,17 @@ def build_kpi_guide(wb) -> None:
     ws = wb.create_sheet("KPI Guide")
     ws.sheet_properties.tabColor = S.NAVY
     ws.sheet_view.showGridLines = False
-    widths = {"A": 2, "B": 28, "C": 20, "D": 60, "E": 12, "F": 11, "G": 50}
+    widths = {"A": 2, "B": 28, "C": 20, "D": 60, "E": 12, "F": 11, "G": 26, "H": 50}
     for k, v in widths.items():
         ws.column_dimensions[k].width = v
-    S.title_band(ws, "KPI Guide", "Definitions for every dashboard measure. Targets are linked live to the Settings sheet.", 7)
-    heads = ["KPI", "Group", "Definition", "Better when", "Target", "Why it matters"]
+    S.title_band(ws, "KPI Guide", "Definitions for every dashboard measure. Targets are linked live to the Settings sheet.", 8)
+    heads = ["KPI", "Group", "Definition", "Better when", "Target", "Default target basis", "Why it matters"]
     for j, h in enumerate(heads):
         c = ws.cell(4, 2 + j, h)
         c.font, c.fill, c.alignment = S.font(9, True, S.WHITE), S.fill(S.NAVY), S.align("center", wrap=True)
     for i, k in enumerate(load_kpis()):
         r = 5 + i
-        vals = [k["name"], k["group"], k["definition"], f"=dir_{k['id']}", f'=IF(tgt_{k["id"]}="","n/a",tgt_{k["id"]})', k["why"]]
+        vals = [k["name"], k["group"], k["definition"], f"=dir_{k['id']}", f'=IF(tgt_{k["id"]}="","n/a",tgt_{k["id"]})', target_basis(k), k["why"]]
         for j, v in enumerate(vals):
             c = ws.cell(r, 2 + j, v)
             c.font = S.font(10, j == 0)
@@ -251,10 +254,12 @@ def build_kpi_guide(wb) -> None:
         "Booked patients who have not yet attended are still counted on the waiting list.",
         "As-at date = the last day of the report month, or today if the month is not over yet.",
         "The Clinic filter applies to referral, appointment and discharge measures. Workforce measures are always team-wide.",
+        "No data = nothing to measure that month (for example, nobody was seen). It is not zero and it is not scored.",
+        "Late cancellations need a Date Cancelled. Without one the row shows Unknown and is not counted as late.",
         "Default targets are configurable starting points, not official standards. Confirm the targets that apply to your service with your organisation.",
     ]
     for i, n in enumerate(notes):
-        ws.merge_cells(start_row=r + 1 + i, start_column=2, end_row=r + 1 + i, end_column=7)
+        ws.merge_cells(start_row=r + 1 + i, start_column=2, end_row=r + 1 + i, end_column=8)
         c = ws.cell(r + 1 + i, 2, "•  " + n)
         c.font, c.alignment = S.font(10), S.align(wrap=True, v="top")
         ws.row_dimensions[r + 1 + i].height = 28
