@@ -207,3 +207,16 @@ def test_upgrade_stops_when_there_is_no_room(tmp_path, short_tables, capsys):
         main(["upgrade", str(old), str(tmp_path / "new.xlsx")])
     assert "Referrals has 60 records but room for only 59" in capsys.readouterr().err
     assert not (tmp_path / "new.xlsx").exists()
+
+
+def test_text_that_starts_with_equals_never_becomes_a_formula(tmp_path, short_tables, capsys):
+    """Someone else's text, such as a pasted note, must not turn into a live formula in the new file."""
+    text = '=HYPERLINK("http://example.invalid","x")'
+    old = build_workbook(tmp_path / "old.xlsx", {"Referrals": [{"id": "R1", "notes": text}]}, config={"lists": {"locations": ["Site A", text]}},
+                         staff=[{"name": text, "role": "", "band": "5", "wte": 1}])
+    assert main(["upgrade", str(old), str(tmp_path / "new.xlsx")]) == 0
+    assert "formula" not in capsys.readouterr().out
+    for f in ("old.xlsx", "new.xlsx"):
+        found = [c for ws in load_workbook(tmp_path / f) for row in ws.iter_rows() for c in row if c.value == text]
+        assert {c.parent.title for c in found} == {"Referrals", "Settings", "Lists"}, f
+        assert all(c.data_type == "s" and c.quotePrefix for c in found), f

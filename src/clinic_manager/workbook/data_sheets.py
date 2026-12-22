@@ -106,7 +106,7 @@ def build_data_sheet(wb, tdef: dict, rows: list[dict]) -> None:
             v = rec.get(c["key"], "")
             if v in ("", None):
                 continue
-            cell = ws.cell(r, i, v)
+            cell = S.put_value(ws.cell(r, i), v)
             cell.font = S.font(10)
             if isinstance(v, (date, datetime)) or _fmt(c):
                 cell.number_format = _fmt(c) or "dd/mm/yyyy"

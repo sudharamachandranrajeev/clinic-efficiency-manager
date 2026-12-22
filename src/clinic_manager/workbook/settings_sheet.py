@@ -116,10 +116,10 @@ def build_settings(wb, staff: list[dict], start_month: date) -> None:
         _hdr(ws, 6, 8 + j, h)
     for i in range(STAFF_ROWS):
         s = staff[i] if i < len(staff) else {}
-        _input(ws.cell(STAFF_FIRST + i, 8, s.get("name")))
-        _input(ws.cell(STAFF_FIRST + i, 9, s.get("role")))
-        _input(ws.cell(STAFF_FIRST + i, 10, s.get("band")))
-        _input(ws.cell(STAFF_FIRST + i, 11, s.get("wte")), "0.0")
+        _input(S.put_value(ws.cell(STAFF_FIRST + i, 8), s.get("name")))
+        _input(S.put_value(ws.cell(STAFF_FIRST + i, 9), s.get("role")))
+        _input(S.put_value(ws.cell(STAFF_FIRST + i, 10), s.get("band")))
+        _input(S.put_value(ws.cell(STAFF_FIRST + i, 11), s.get("wte")), "0.0")
     se = STAFF_FIRST + STAFF_ROWS - 1
     S.add_name(wb, "staff_name", f"Settings!$H${STAFF_FIRST}:$H${se}")
     S.add_name(wb, "staff_role", f"Settings!$I${STAFF_FIRST}:$I${se}")
@@ -190,20 +190,21 @@ def apply_config(wb, config: dict) -> None:
     ws = wb["Settings"]
     for i, s in enumerate(schema["settings"]):
         if s["key"] in config.get("settings", {}) and not s.get("locked"):
-            ws.cell(SET_FIRST + i, 3).value = config["settings"][s["key"]]
+            S.put_value(ws.cell(SET_FIRST + i, 3), config["settings"][s["key"]])
     for key, first, rows in (("priorities", PRIO_FIRST, PRIO_ROWS), ("bands", BAND_FIRST, len(schema["wait_bands"]))):
         if config.get(key):
             for i in range(rows):
                 pair = config[key][i] if i < len(config[key]) else (None, None)
-                ws.cell(first + i, 5).value, ws.cell(first + i, 6).value = pair
+                for j, v in enumerate(pair):
+                    S.put_value(ws.cell(first + i, 5 + j), v)
     for i, k in enumerate(load_kpis()):
         if k["id"] in config.get("kpis", {}):
             for j, v in enumerate(config["kpis"][k["id"]]):
-                ws.cell(KPI_FIRST + i, 14 + j).value = v
+                S.put_value(ws.cell(KPI_FIRST + i, 14 + j), v)
     for key, values in config.get("lists", {}).items():
         if schema["lists"][key]["editable"]:
             for i in range(LIST_ROWS):
-                wb["Lists"].cell(LIST_FIRST + i, 2 + LIST_ORDER.index(key)).value = values[i] if i < len(values) else None
+                S.put_value(wb["Lists"].cell(LIST_FIRST + i, 2 + LIST_ORDER.index(key)), values[i] if i < len(values) else None)
 
 
 def list_cell(key: str, i: int) -> str:

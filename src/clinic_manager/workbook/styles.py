@@ -85,6 +85,15 @@ def qs(sheet_title: str) -> str:
 _XLFN = re.compile(r"(?<![\w.])(MINIFS|MAXIFS|IFS|SWITCH|TEXTJOIN|CONCAT)\(")
 
 
+def put_value(cell, value):
+    """Write a value that came from a user's file. Text that starts with '=' stays text and never becomes a live formula."""
+    cell.value = value
+    if cell.data_type == "f":
+        cell.data_type = "s"
+        cell.quotePrefix = True
+    return cell
+
+
 def xl(formula: str) -> str:
     """Add the _xlfn. prefix Excel stores for post-2007 functions (openpyxl writes formulas verbatim)."""
     formula = _XLFN.sub(r"_xlfn.\1(", formula)

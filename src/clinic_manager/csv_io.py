@@ -107,7 +107,7 @@ def read_workbook(path: str | Path, notes: list[str] | None = None) -> tuple[dic
                 no_id.append(r)
             out.append(rec)
         if formulas:
-            want, lost = dict(formulas), []
+            want, changed, lost = dict(formulas), [], []
             for r, values in enumerate(saved_wb[name].iter_rows(min_row=HEADER_ROW + 1, max_row=formulas[-1][0], values_only=True), start=HEADER_ROW + 1):
                 if r not in want:
                     continue
@@ -115,10 +115,12 @@ def read_workbook(path: str | Path, notes: list[str] | None = None) -> tuple[dic
                 for k, i in idx.items():
                     if _is_formula(rec[k]):
                         v = values[i] if i < len(values) else None
+                        if v == rec[k]:                     # plain text that starts with "=", not a formula
+                            continue
                         rec[k] = "" if v is None else v
-                        if v is None:
-                            lost.append(r)
-            notes.append(f"{name}: formulas typed in these rows were replaced by their saved values: {_some(want)}.")
+                        (lost if v is None else changed).append(r)
+            if changed:
+                notes.append(f"{name}: formulas typed in these rows were replaced by their saved values: {_some(dict.fromkeys(changed))}.")
             if lost:
                 notes.append(f"{name}: these rows had a formula with no saved value, so that cell is now blank: {_some(dict.fromkeys(lost))}. Check them.")
         if no_id:
@@ -151,7 +153,7 @@ def read_config(path: str | Path) -> tuple[dict, list[str]]:
             b.close()
         for i, r in enumerate(raw):
             for j, v in enumerate(r):
-                if _is_formula(v):
+                if _is_formula(v) and saved[i][j] != v:       # the same in both means plain text that starts with "="
                     r[j] = saved[i][j]
                     notes.append(f"{sheet}, row {i + 1}, column {j + 1} held a formula. "
                                  + ("Its saved value was copied: " + str(r[j]) if r[j] is not None else "It had no saved value, so check it") + ".")
