@@ -22,7 +22,8 @@ def target_basis(k: dict) -> str:
     """Where a default target comes from, in words a service lead can use."""
     if k["target"] is None:
         return "n/a"
-    return "Local choice: no published source found" if k.get("target_basis") == "local choice" else "Starting point: confirm locally"
+    basis = k.get("target_basis")
+    return "Local choice: no published source found" if basis == "local choice" else basis or "Starting point: confirm locally"
 
 
 def data_model_md() -> str:
@@ -48,14 +49,31 @@ def data_model_md() -> str:
     out.append("## Drop-down lists\n\n| List | Editable | Default values |\n|---|---|---|\n")
     for k, v in s["lists"].items():
         out.append(f"| `{k}` | {'yes' if v['editable'] else 'SYSTEM'} | {', '.join(v['values'])} |\n")
-    out.append("\n## Priorities\n\nThe default weeks are a local choice: no published source found.\n\n| Priority | Target weeks |\n|---|---|\n")
+    out.append("\n## Priorities\n\nHighest first.\n\n| Priority | Target weeks | Basis |\n|---|---|---|\n")
     for p in s["priorities"]:
-        out.append(f"| {p['name']} | {p['target_weeks']} |\n")
+        out.append(f"| {p['name']} | {p['target_weeks']} | {p['basis']} |\n")
     out.append("\n## Key rules\n\n"
                "* **Wait clock stop** = first *Attended* appointment, otherwise the discharge date. A still-waiting referral uses the "
                "placeholder date 31/12/2999.\n"
-               "* **On the waiting list at date D** = referral date ≤ D and clock stop > D (booked patients stay on the list).\n"
-               "* **Target date** = referral date + priority target weeks × 7.\n")
+               "* **On the waiting list at date D** = referral date ≤ D and clock stop > D (booked patients stay on the list). This always uses the "
+               "original referral date, so a clock that moves later never changes an earlier month's list.\n"
+               "* **Target date** = current clock date + priority target weeks × 7.\n"
+               "* `rule_ni` and `rule_therapy` are 1 or 0, set from *Waiting rules* and *Service type* on the Settings sheet.\n\n"
+               "## Waiting clock (Northern Ireland rules)\n\n"
+               "Source: [Integrated Elective Access Protocol, October 2026](https://www.health-ni.gov.uk/sites/default/files/2026-11/"
+               "Integrated%20Elective%20Access%20Protocol%20-%20October%202026.pdf). The clock starts on the referral date. The latest move wins.\n\n"
+               "| What happens | Clock becomes | How | Section |\n|---|---|---|---|\n"
+               "| Patient cancels a first visit | The day they told you | Automatic | 2.7.3(b), 5.7.3(b) |\n"
+               "| Patient misses a first visit, or tells you on the day | The day of the visit | Automatic | 2.7.1(c), 5.7.1(c) |\n"
+               "| The service cancels | No change | Automatic | 2.8.1, 5.8.2 |\n"
+               "| Patient refuses a reasonable offer | The day they refused | By hand | 2.5.2, 5.5.2 |\n"
+               "| Patient refuses a short-notice offer | No change | Nothing to enter | 2.5.3, 5.5.3 |\n"
+               "| Upgraded to red flag | The day of the upgrade | By hand | 1.5.1 |\n"
+               "| Any other priority change | The referral date still counts | Change the priority. If it was red flag, clear the hand-set date | 1.5.1 |\n"
+               "| Discharged after a missed visit, accepted back within four weeks | The day they made contact | *Accepted Back On* | 2.7.1(d), 5.7.1(d) |\n"
+               "| Clock kept by local agreement | The date entered. It overrides the automatic moves | By hand | Local |\n\n"
+               "* **Outpatient** service: the clock stops at the first attended visit. **Therapy (AHP)** service: it stops when treatment starts (5.4.4).\n"
+               "* With *Waiting rules* = *Referral date only* the clock never moves and Service type has no effect.\n")
     return "".join(out)
 
 

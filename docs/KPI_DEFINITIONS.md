@@ -10,30 +10,41 @@ A rate, ratio or average with nothing to measure shows **No data**. It is never 
 
 | KPI | Definition | Default target | Target basis | Why it matters |
 |---|---|---|---|---|
-| **Waiting list** | Patients referred on or before the as-at date whose wait clock has not stopped (not yet attended a first appointment and not removed/discharged). | n/a | n/a | Core measure of unmet demand. Track the trend, not just the level. |
-| **Average wait (weeks)** | Mean weeks waited so far by everyone on the waiting list at the as-at date. | ≤ 9 | Starting point: confirm locally | Shows how long the typical patient on the list has already waited. |
-| **Longest wait (weeks)** | Weeks waited by the longest-waiting patient on the list at the as-at date. | ≤ 26 | Starting point: confirm locally | Tail waits drive complaints and clinical risk. Book in chronological order within priority. |
-| **% waiting within target** | Share of the waiting list not yet past its priority target date (Settings > Priorities). | ≥ 90% | Starting point: confirm locally | The default target weeks (urgent 4, routine 13) are a local choice. Confirm the referral-to-treatment target that applies to your service. |
-| **Waiting 52+ weeks** | Patients on the waiting list who have waited more than 52 weeks. | ≤ 0 | Starting point: confirm locally | No patient should wait over a year. |
+| **Waiting list** | Patients referred on or before the as-at date whose wait clock has not stopped (not yet attended a first appointment, or in Therapy not yet started treatment, and not removed/discharged). | n/a | n/a | Core measure of unmet demand. Track the trend, not just the level. |
+| **Average wait (weeks)** | Mean weeks waited so far by everyone on the waiting list at the as-at date. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only'). | ≤ 9 | Starting point: confirm locally | Shows how long the typical patient on the list has already waited. |
+| **Longest wait (weeks)** | Weeks waited by the longest-waiting patient on the list at the as-at date. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only'). | ≤ 26 | Starting point: confirm locally | Tail waits drive complaints and clinical risk. Book in chronological order within priority. |
+| **% waiting within target** | Share of the waiting list not yet past its priority target date (Settings > Priorities). Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only'). | ≥ 90% | Starting point: confirm locally | Red flag 2 weeks is from the NI access protocol. Urgent 4 and routine 13 are a local choice. Confirm the referral-to-treatment target that applies to your service. |
+| **Waiting 52+ weeks** | Patients on the waiting list who have waited more than 52 weeks. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only'). | ≤ 0 | Starting point: confirm locally | No patient should wait over a year. |
 | **Clearance time (weeks)** | Waiting list ÷ average new patients first seen per week over the rolling window (Settings). | ≤ 13 | Starting point: confirm locally | How long it would take to see everyone on today's list at current throughput, with no new referrals. |
+
+## Northern Ireland waits & missed visits
+
+| KPI | Definition | Default target | Target basis | Why it matters |
+|---|---|---|---|---|
+| **Missed, new patients** | Missed new visits ÷ (attended + missed new visits) in the month. With Northern Ireland rules, a patient cancellation told on the day counts as missed. | ≤ 5% | Department of Health NI, Elective Care plan 2026/27: 5% limit | A missed first visit wastes a new-patient slot and moves the patient's clock. |
+| **Missed, reviews** | Missed review visits ÷ (attended + missed review visits) in the month. With Northern Ireland rules, a patient cancellation told on the day counts as missed. | ≤ 8% | Department of Health NI, Elective Care plan 2026/27: 8% limit | Reviews are usually the larger share of visits, so small changes free many slots. |
+| **Waiting 9 weeks or less** | Share of the waiting list that has waited 9 weeks (63 days) or less. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only'). | ≥ 50% | NI outpatient waiting-time target: at least 50% | The NI outpatient target is that at least 50% wait no longer than 9 weeks. |
+| **52+ weeks from referral** | Patients on the waiting list whose original referral was more than 52 weeks ago, even if their clock has moved. | ≤ 0 | Starting point: confirm locally | A moved clock must never hide a long wait. |
+| **Average wait from referral** | Mean weeks since the original referral for everyone on the waiting list at the as-at date. | n/a | n/a | Compare with the clock-based average. A big gap means many clocks have moved. |
+| **Patients with a moved clock** | Patients on the waiting list whose clock date, as it stood on the as-at date, is not their referral date. | n/a | n/a | Shows how far cancellations, missed visits and refused offers affect the waiting figures. |
 
 ## Flow & demand
 
 | KPI | Definition | Default target | Target basis | Why it matters |
 |---|---|---|---|---|
 | **Referrals received** | Referrals with a referral date in the month. | n/a | n/a | Demand. |
-| **New patients seen** | Referrals whose first attended appointment fell in the month. | n/a | n/a | Activity against demand. |
+| **New patients seen** | Referrals whose first attended appointment (Therapy: start of treatment) fell in the month. | n/a | n/a | Activity against demand. |
 | **Demand : activity** | Referrals received ÷ (new patients seen + removals before being seen) in the month. | ≤ 1 | Starting point: confirm locally | Above 1.0 the waiting list grows. This compares demand with patients seen, not with the slots you could have offered. |
-| **Wait of patients seen (weeks)** | Average weeks from referral to first attended appointment, for patients first seen in the month. | ≤ 13 | Starting point: confirm locally | The wait patients actually experienced (completed waits). |
-| **% seen within target** | Share of patients first seen in the month whose first appointment was on or before their priority target date. | ≥ 90% | Starting point: confirm locally | Completed-wait performance against target. |
+| **Wait of patients seen (weeks)** | Average weeks waited until the first attended appointment (Therapy: start of treatment), for patients first seen in the month. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only'). | ≤ 13 | Starting point: confirm locally | The wait patients actually experienced (completed waits). |
+| **% seen within target** | Share of patients first seen in the month whose first appointment was on or before their priority target date. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only'). | ≥ 90% | Starting point: confirm locally | Completed-wait performance against target. |
 | **Discharges** | Discharges (including removals before being seen) dated in the month. | n/a | n/a | Caseload flow. |
 
 ## Appointments
 
 | KPI | Definition | Default target | Target basis | Why it matters |
 |---|---|---|---|---|
-| **DNA rate** | DNAs ÷ (Attended + DNA) in the month. | ≤ 8% | Starting point: confirm locally | Every DNA is a lost slot. Send two reminders, about 3 days and 1 day before, and use partial booking. |
-| **Patient cancellation rate** | Appointments cancelled by the patient ÷ all appointments dated in the month. | ≤ 8% | Starting point: confirm locally | Refill cancelled slots from a short-notice list. |
+| **DNA rate** | DNAs ÷ (Attended + DNA) in the month. With Northern Ireland rules, a patient cancellation told on the day counts as a DNA. | ≤ 8% | Starting point: confirm locally | Every DNA is a lost slot. Send two reminders, about 3 days and 1 day before, and use partial booking. |
+| **Patient cancellation rate** | Appointments cancelled by the patient ÷ all appointments dated in the month. With Northern Ireland rules, ones told on the day count as DNAs instead. | ≤ 8% | Starting point: confirm locally | Refill cancelled slots from a short-notice list. |
 | **Service cancellation rate** | Appointments cancelled by the service ÷ all appointments dated in the month. | ≤ 3% | Starting point: confirm locally | Service cancellations add to waits and are within the team's control. |
 | **Late cancellations** | Cancellations made with less notice than the Settings threshold. A cancellation with no date is "Unknown" and is not counted. | n/a | n/a | Late cancellations are hard to refill. |
 | **Slots lost** | DNAs plus patient cancellations not refilled, in the month. | n/a | n/a | Capacity wasted. Each lost slot is a patient who could have come off the list. |

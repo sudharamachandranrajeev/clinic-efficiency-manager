@@ -3,6 +3,8 @@
 Simulates a small outpatient clinic team week by week: referrals arrive,
 new-patient slots are filled from the waiting list (urgent first, then longest
 wait), patients attend / DNA / cancel, receive reviews and are discharged.
+A few patients then get examples of the Northern Ireland clock rules (red flag,
+refused offer, accepted back, clock kept).
 A service-improvement "story" starts in January 2026 (extra bank-nurse clinics
 and SMS reminders) so the dashboard shows a realistic turnaround.
 
@@ -130,7 +132,8 @@ def generate(start: date = date(2024, 10, 7), today: date = date(2026, 9, 24), s
         patients.append(p)
         waiting.append(p)
         ds.referrals.append({"id": p.ref_id, "patient": f"P-{10000 + pt_n}", "date": d, "source": src,
-                             "category": cat, "priority": p.priority, "location": loc, "age_band": age, "notes": ""})
+                             "category": cat, "priority": p.priority, "location": loc, "age_band": age, "notes": "",
+                             "clock_manual": "", "clock_reason": "", "accepted_back": "", "treat_start": ""})
 
     for d in sorted(start - timedelta(days=int(rng.triangular(1, 330, 40))) for _ in range(BACKLOG)):
         while d.weekday() > 4:
@@ -263,9 +266,46 @@ def generate(start: date = date(2024, 10, 7), today: date = date(2026, 9, 24), s
     ds.discharges = [d for d in ds.discharges if d["date"] <= today]
     ds.discharges.sort(key=lambda d: d["date"])
     ds.appointments.sort(key=lambda a: (a["date"], a["id"]))
+    _add_clock_examples(ds, start, today, random.Random(seed + 1))
     ds.report_month = date(today.year, today.month, 1) - timedelta(days=1)
     ds.report_month = ds.report_month.replace(day=1)
     return ds
+
+
+def _add_clock_examples(ds: Dataset, start: date, today: date, rng: random.Random) -> None:
+    """Mark a few patients to show the clock dates entered by hand. Uses its own random stream, so the rest of the data is unchanged."""
+    seen, left, missed, cancelled = {}, {}, {}, set()
+    for a in ds.appointments:
+        if a["outcome"] == "Attended":
+            seen.setdefault(a["ref"], a["date"])
+        elif a["type"] == "New" and a["outcome"] == "DNA":
+            missed[a["ref"]] = a["date"]
+        elif a["type"] == "New" and a["outcome"] == "Cancelled by Patient":
+            cancelled.add(a["ref"])
+    for d in ds.discharges:
+        left.setdefault(d["ref"], d["date"])
+
+    def set_clock(r, when, reason):
+        r["clock_manual"], r["clock_reason"] = when, reason
+
+    for r in ds.referrals:
+        rid = r["id"]
+        end = min(seen.get(rid, today), left.get(rid, today))
+        if r["priority"] == "Urgent" and rng.random() < 0.3:
+            r["priority"] = "Red flag"
+        elif r["date"] < start or r["priority"] != "Routine":
+            continue
+        elif rid in missed and rid in left and rid not in seen:
+            back = missed[rid] + timedelta(days=21)
+            if left[rid] < back <= today and rng.random() < 0.5:
+                r["accepted_back"] = back
+        elif rid in cancelled and rng.random() < 0.1:
+            set_clock(r, r["date"], "Clock kept by agreement")
+        elif (end - r["date"]).days > 42 and rng.random() < 0.05:
+            set_clock(r, r["date"] + timedelta(days=rng.randint(21, (end - r["date"]).days - 14)), "Refused reasonable offer")
+        elif (end - r["date"]).days > 42 and rng.random() < 0.01:
+            set_clock(r, end - timedelta(days=10), "Upgraded to red flag")
+            r["priority"] = "Red flag"
 
 
 def _poisson(rng: random.Random, lam: float) -> int:

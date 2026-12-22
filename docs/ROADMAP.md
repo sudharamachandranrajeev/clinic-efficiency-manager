@@ -5,7 +5,7 @@ The project grows in three stages. Every stage uses the same data model (`schema
 ## Stage 1: Excel workbook ✅ (v1.0)
 
 * Trackers for referrals, appointments, discharges and staffing
-* Dashboard with 24 KPIs, RAG status and 14 charts; prioritised booking queue
+* Dashboard with 30 KPIs, RAG status and 14 charts; prioritised booking queue
 * Generated from the schema, tested end to end
 
 Near-term improvements (good first contributions):
@@ -48,7 +48,7 @@ A spreadsheet-only alternative (Google Sheets or LibreOffice) is possible, becau
 - [ ] Publish on GitHub; tag releases with the built workbooks attached
 - [ ] **Regional presets**: configurable default targets and lists for different health systems
 - [ ] **Localisation** of labels (schema-driven)
-- [ ] **Schema migrations**: `upgrade` carries Settings and Lists across as well as tracker data
+- [x] **Schema migrations**: `upgrade` carries Settings and Lists across as well as tracker data
 - [ ] Shared **KPI library** with evidence notes
 - [ ] Documentation site (GitHub Pages) with screenshots and a short video walkthrough
 

@@ -1,5 +1,5 @@
 {
-  "$comment": "KPI catalogue. 'metric' is the key of the monthly metric in the workbook Calc sheet (see src/clinic_manager/workbook/metrics.py). Targets are LOCAL DEFAULTS. target_basis = \"local choice\" marks a target with no published source found. Every team should review them in the Settings sheet. direction: higher = higher is better, lower = lower is better, info = no target (context only). amber = how far past the target a value can be and still count as 'Watch' rather than 'Off target'.",
+  "$comment": "KPI catalogue. 'metric' is the key of the monthly metric in the workbook Calc sheet (see src/clinic_manager/workbook/metrics.py); left out when it is the same as 'id'. 'clock_name' is the tile name when Northern Ireland waiting rules are on. Targets are LOCAL DEFAULTS. target_basis = \"local choice\" marks a target with no published source found; any other text names the source. Every team should review them in the Settings sheet. direction: higher = higher is better, lower = lower is better, info = no target (context only). amber = how far past the target a value can be and still count as 'Watch' rather than 'Off target'.",
   "kpis": [
     {
       "id": "wl_total",
@@ -9,51 +9,59 @@
       "direction": "info",
       "target": null,
       "amber": null,
-      "definition": "Patients referred on or before the as-at date whose wait clock has not stopped (not yet attended a first appointment and not removed/discharged).",
+      "definition": "Patients referred on or before the as-at date whose wait clock has not stopped (not yet attended a first appointment, or in Therapy not yet started treatment, and not removed/discharged).",
       "why": "Core measure of unmet demand. Track the trend, not just the level."
     },
     {
       "id": "avg_wait_wks",
+      "metric": "avg_wait_clock",
+      "clock_name": "Average wait, clock (weeks)",
       "name": "Average wait (weeks)",
       "group": "Access & waiting",
       "unit": "weeks",
       "direction": "lower",
       "target": 9,
       "amber": 4,
-      "definition": "Mean weeks waited so far by everyone on the waiting list at the as-at date.",
+      "definition": "Mean weeks waited so far by everyone on the waiting list at the as-at date. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only').",
       "why": "Shows how long the typical patient on the list has already waited."
     },
     {
       "id": "longest_wks",
+      "metric": "longest_clock",
+      "clock_name": "Longest wait, clock (weeks)",
       "name": "Longest wait (weeks)",
       "group": "Access & waiting",
       "unit": "weeks",
       "direction": "lower",
       "target": 26,
       "amber": 26,
-      "definition": "Weeks waited by the longest-waiting patient on the list at the as-at date.",
+      "definition": "Weeks waited by the longest-waiting patient on the list at the as-at date. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only').",
       "why": "Tail waits drive complaints and clinical risk. Book in chronological order within priority."
     },
     {
       "id": "pct_within",
+      "metric": "pct_within_clock",
+      "clock_name": "% within target, clock",
       "name": "% waiting within target",
       "group": "Access & waiting",
       "unit": "pct",
       "direction": "higher",
       "target": 0.9,
       "amber": 0.1,
-      "definition": "Share of the waiting list not yet past its priority target date (Settings > Priorities).",
-      "why": "The default target weeks (urgent 4, routine 13) are a local choice. Confirm the referral-to-treatment target that applies to your service."
+      "definition": "Share of the waiting list not yet past its priority target date (Settings > Priorities). Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only').",
+      "why": "Red flag 2 weeks is from the NI access protocol. Urgent 4 and routine 13 are a local choice. Confirm the referral-to-treatment target that applies to your service."
     },
     {
       "id": "wl_52",
+      "metric": "wl_52_clock",
+      "clock_name": "Waiting 52+ weeks, clock",
       "name": "Waiting 52+ weeks",
       "group": "Access & waiting",
       "unit": "count",
       "direction": "lower",
       "target": 0,
       "amber": 5,
-      "definition": "Patients on the waiting list who have waited more than 52 weeks.",
+      "definition": "Patients on the waiting list who have waited more than 52 weeks. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only').",
       "why": "No patient should wait over a year."
     },
     {
@@ -66,6 +74,77 @@
       "amber": 5,
       "definition": "Waiting list ÷ average new patients first seen per week over the rolling window (Settings).",
       "why": "How long it would take to see everyone on today's list at current throughput, with no new referrals."
+    },
+    {
+      "id": "dna_new_rate",
+      "name": "Missed, new patients",
+      "group": "Northern Ireland waits & missed visits",
+      "unit": "pct",
+      "direction": "lower",
+      "target": 0.05,
+      "amber": 0.02,
+      "target_basis": "Department of Health NI, Elective Care plan 2026/27: 5% limit",
+      "definition": "Missed new visits ÷ (attended + missed new visits) in the month. With Northern Ireland rules, a patient cancellation told on the day counts as missed.",
+      "why": "A missed first visit wastes a new-patient slot and moves the patient's clock."
+    },
+    {
+      "id": "dna_review_rate",
+      "name": "Missed, reviews",
+      "group": "Northern Ireland waits & missed visits",
+      "unit": "pct",
+      "direction": "lower",
+      "target": 0.08,
+      "amber": 0.02,
+      "target_basis": "Department of Health NI, Elective Care plan 2026/27: 8% limit",
+      "definition": "Missed review visits ÷ (attended + missed review visits) in the month. With Northern Ireland rules, a patient cancellation told on the day counts as missed.",
+      "why": "Reviews are usually the larger share of visits, so small changes free many slots."
+    },
+    {
+      "id": "pct_9wk",
+      "name": "Waiting 9 weeks or less",
+      "group": "Northern Ireland waits & missed visits",
+      "unit": "pct",
+      "direction": "higher",
+      "target": 0.5,
+      "amber": 0.1,
+      "target_basis": "NI outpatient waiting-time target: at least 50%",
+      "definition": "Share of the waiting list that has waited 9 weeks (63 days) or less. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only').",
+      "why": "The NI outpatient target is that at least 50% wait no longer than 9 weeks."
+    },
+    {
+      "id": "wl_52_ref",
+      "metric": "wl_52",
+      "name": "52+ weeks from referral",
+      "group": "Northern Ireland waits & missed visits",
+      "unit": "count",
+      "direction": "lower",
+      "target": 0,
+      "amber": 5,
+      "definition": "Patients on the waiting list whose original referral was more than 52 weeks ago, even if their clock has moved.",
+      "why": "A moved clock must never hide a long wait."
+    },
+    {
+      "id": "avg_wait_ref",
+      "metric": "avg_wait_wks",
+      "name": "Average wait from referral",
+      "group": "Northern Ireland waits & missed visits",
+      "unit": "weeks",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "definition": "Mean weeks since the original referral for everyone on the waiting list at the as-at date.",
+      "why": "Compare with the clock-based average. A big gap means many clocks have moved."
+    },
+    {
+      "id": "clock_moved",
+      "name": "Patients with a moved clock",
+      "group": "Northern Ireland waits & missed visits",
+      "unit": "count",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "definition": "Patients on the waiting list whose clock date, as it stood on the as-at date, is not their referral date.",
+      "why": "Shows how far cancellations, missed visits and refused offers affect the waiting figures."
     },
     {
       "id": "referrals",
@@ -86,7 +165,7 @@
       "direction": "info",
       "target": null,
       "amber": null,
-      "definition": "Referrals whose first attended appointment fell in the month.",
+      "definition": "Referrals whose first attended appointment (Therapy: start of treatment) fell in the month.",
       "why": "Activity against demand."
     },
     {
@@ -102,24 +181,27 @@
     },
     {
       "id": "wait_seen_wks",
+      "metric": "wait_seen_clock",
+      "clock_name": "Wait of seen, clock (weeks)",
       "name": "Wait of patients seen (weeks)",
       "group": "Flow & demand",
       "unit": "weeks",
       "direction": "lower",
       "target": 13,
       "amber": 4,
-      "definition": "Average weeks from referral to first attended appointment, for patients first seen in the month.",
+      "definition": "Average weeks waited until the first attended appointment (Therapy: start of treatment), for patients first seen in the month. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only').",
       "why": "The wait patients actually experienced (completed waits)."
     },
     {
       "id": "pct_seen_in_target",
+      "clock_name": "% seen in target, clock",
       "name": "% seen within target",
       "group": "Flow & demand",
       "unit": "pct",
       "direction": "higher",
       "target": 0.9,
       "amber": 0.1,
-      "definition": "Share of patients first seen in the month whose first appointment was on or before their priority target date.",
+      "definition": "Share of patients first seen in the month whose first appointment was on or before their priority target date. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only').",
       "why": "Completed-wait performance against target."
     },
     {
@@ -141,7 +223,7 @@
       "direction": "lower",
       "target": 0.08,
       "amber": 0.03,
-      "definition": "DNAs ÷ (Attended + DNA) in the month.",
+      "definition": "DNAs ÷ (Attended + DNA) in the month. With Northern Ireland rules, a patient cancellation told on the day counts as a DNA.",
       "why": "Every DNA is a lost slot. Send two reminders, about 3 days and 1 day before, and use partial booking."
     },
     {
@@ -152,7 +234,7 @@
       "direction": "lower",
       "target": 0.08,
       "amber": 0.04,
-      "definition": "Appointments cancelled by the patient ÷ all appointments dated in the month.",
+      "definition": "Appointments cancelled by the patient ÷ all appointments dated in the month. With Northern Ireland rules, ones told on the day count as DNAs instead.",
       "why": "Refill cancelled slots from a short-notice list."
     },
     {

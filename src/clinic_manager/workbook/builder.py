@@ -12,10 +12,10 @@ from .. import __version__
 from ..schema import load_schema
 from . import styles as S
 from .dashboard import build_dashboard
-from .data_sheets import build_data_sheet, register_names
+from .data_sheets import build_data_sheet, check_room, register_names
 from .metrics import build_calc
 from .other_sheets import build_book_next, build_home, build_kpi_guide
-from .settings_sheet import build_lists, build_settings
+from .settings_sheet import apply_config, build_lists, build_settings
 
 SHEET_ORDER = ["Home", "Dashboard", "Book Next", "Referrals", "Appointments", "Discharges", "Staffing",
                "Settings", "Lists", "KPI Guide", "Calc", "Chart Data"]
@@ -51,16 +51,19 @@ def _financial_year_start(today: date) -> date:
 
 def build_workbook(out_path: str | Path, tables: dict[str, list[dict]] | None = None, *, staff: list[dict] | None = None,
                    report_month: date | None = None, start_month: date | None = None, demo: bool = False,
-                   only_visible: list[str] | None = None, clinic_filter: str = "All") -> Path:
+                   only_visible: list[str] | None = None, clinic_filter: str = "All", config: dict | None = None) -> Path:
     """Build the workbook.
 
     tables: {"Referrals": [...], "Appointments": [...], ...} rows keyed by schema column keys (input columns).
             None -> empty template.
     report_month: first day of the month the dashboard opens on (None -> previous month via formula).
+    config: Settings and Lists values to use instead of the defaults (see settings_sheet.apply_config).
     only_visible: hide every other sheet (used to render previews / PDFs of single sheets).
     """
     schema = load_schema()
     tables = tables or {}
+    for t in schema["tables"]:
+        check_room(t, tables.get(t["name"], []))
     staff = staff or (schema["staff"] if tables else TEMPLATE_STAFF)
     if start_month is None:
         dates = [r["date"] for r in tables.get("Referrals", []) if r.get("date")]
@@ -74,6 +77,7 @@ def build_workbook(out_path: str | Path, tables: dict[str, list[dict]] | None = 
         register_names(wb, t)
     build_settings(wb, staff, start_month)
     build_lists(wb)
+    apply_config(wb, config or {})
     for t in schema["tables"]:
         build_data_sheet(wb, t, tables.get(t["name"], []))
     pos = build_calc(wb, len(staff))

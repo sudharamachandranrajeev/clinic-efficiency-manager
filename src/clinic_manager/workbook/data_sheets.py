@@ -29,6 +29,16 @@ STATUS_COLOURS = {
 }
 
 
+class TooManyRows(ValueError):
+    """More records than the table has room for: rows past the end would have no formulas and count nowhere."""
+
+
+def check_room(tdef: dict, rows: list[dict]) -> None:
+    if len(rows) > tdef["capacity"]:
+        raise TooManyRows(f"{tdef['name']} has {len(rows):,} records but room for only {tdef['capacity']:,}. Nothing was written. "
+                          f"Raise 'capacity' for {tdef['name']} in schema/clinic_schema.json, then try again.")
+
+
 def last_row(tdef: dict) -> int:
     return HEADER_ROW + tdef["capacity"]
 
@@ -96,7 +106,7 @@ def build_data_sheet(wb, tdef: dict, rows: list[dict]) -> None:
             v = rec.get(c["key"], "")
             if v in ("", None):
                 continue
-            cell = ws.cell(r, i, v)
+            cell = S.put_value(ws.cell(r, i), v)
             cell.font = S.font(10)
             if isinstance(v, (date, datetime)) or _fmt(c):
                 cell.number_format = _fmt(c) or "dd/mm/yyyy"

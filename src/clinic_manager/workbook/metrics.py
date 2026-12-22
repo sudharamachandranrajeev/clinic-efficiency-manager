@@ -4,6 +4,12 @@ plus snapshot breakdowns used by the dashboard charts.
 Formula placeholders (resolved per row):
   {S} month start   {E} month end   {A} as-at date (month end, or today if sooner)
   {C} clinic/locality criterion ("*" = all)   {m:key} another metric in the same row
+  {K} / {T} waiting clock / target date as they stood on the as-at date (report month and the month before only)
+Two families of waiting figures:
+  * from the ORIGINAL REFERRAL DATE, for all 12 months: the trend charts use these
+  * from the CURRENT CLOCK (keys ending _clock), for the last two months: the dashboard tiles use these.
+    Working out every patient's clock for all 12 months would make the file slow.
+With Settings > Waiting rules = "Referral date only" both families give the same figures.
 Averages, rates and ratios return "" when there is nothing to measure: the dashboard shows "No data"
 instead of scoring a made-up 0% or 100%.
 All formulas use Excel-2007-era functions (plus MINIFS) so they calculate in
@@ -27,41 +33,63 @@ PREV = LAST - 1
 SNAP_ROW = LAST + 4                # first snapshot block
 
 WL = 'ref_date,"<="&{A},ref_wait_end,">"&{A},ref_location,{C}'
+# patients accepted back after a discharge: off the list between the discharge and the day they made contact
+OFF = 'ref_off_from,">0",ref_off_from,"<="&{A},ref_off_to,">"&{A},ref_location,{C}'
+ON = '{K},">0",ref_location,{C}'   # on the list at the as-at date
 IN_M_APPT = "appt_month,{S},appt_location,{C}"
 
 # key, header, unit, formula
 METRICS: list[tuple[str, str, str, str]] = [
     # --- access ---
-    ("wl_total", "Waiting list", "count", f"COUNTIFS({WL})"),
-    ("wl_over", "Waiting past target", "count", f'COUNTIFS({WL},ref_target_date,"<"&{{A}})'),
+    ("wl_total", "Waiting list", "count", f"COUNTIFS({WL})-COUNTIFS({OFF})"),
+    ("wl_over", "Waiting past target", "count", f'COUNTIFS({WL},ref_target_ref,"<"&{{A}})-COUNTIFS({OFF},ref_target_ref,"<"&{{A}})'),
     ("pct_within", "% within target", "pct", "IF({m:wl_total}=0,\"\",1-{m:wl_over}/{m:wl_total})"),
-    ("wl_52", "Waiting 52+ wks", "count", 'IF(COUNTIFS(ref_date,"<="&{A},ref_location,{C})=0,"",COUNTIFS(ref_date,"<"&{A}-364,ref_wait_end,">"&{A},ref_location,{C}))'),
-    ("avg_wait_wks", "Average wait (wks)", "weeks", f'IF({{m:wl_total}}=0,"",({{A}}-AVERAGEIFS(ref_date,{WL}))/7)'),
-    ("longest_wks", "Longest wait (wks)", "weeks", f'IF({{m:wl_total}}=0,"",({{A}}-MINIFS(ref_date,{WL}))/7)'),
-    ("wl_prev", "Waiting list at start", "count", 'COUNTIFS(ref_date,"<="&({S}-1),ref_wait_end,">"&({S}-1),ref_location,{C})'),
+    ("wl_52", "Waiting 52+ wks", "count", 'IF(COUNTIFS(ref_date,"<="&{A},ref_location,{C})=0,"",COUNTIFS(ref_date,"<"&{A}-364,ref_wait_end,">"&{A},ref_location,{C})-COUNTIFS(ref_date,"<"&{A}-364,ref_off_from,">0",ref_off_from,"<="&{A},ref_off_to,">"&{A},ref_location,{C}))'),
+    ("avg_wait_wks", "Average wait (wks)", "weeks", f'IF({{m:wl_total}}=0,"",({{A}}-(SUMIFS(ref_date,{WL})-SUMIFS(ref_date,{OFF}))/{{m:wl_total}})/7)'),
+    ("longest_wks", "Longest wait (wks)", "weeks",  # two groups, so a patient who was off the list that day is left out
+     f'IF({{m:wl_total}}=0,"",({{A}}-MIN(IF(COUNTIFS({WL},ref_off_to,"<="&{{A}})=0,1000000,MINIFS(ref_date,{WL},ref_off_to,"<="&{{A}})),'
+     f'IF(COUNTIFS({WL},ref_off_from,">"&{{A}})=0,1000000,MINIFS(ref_date,{WL},ref_off_from,">"&{{A}}))))/7)'),
+    ("wl_prev", "Waiting list at start", "count", 'COUNTIFS(ref_date,"<="&({S}-1),ref_wait_end,">"&({S}-1),ref_location,{C})'
+     '-COUNTIFS(ref_off_from,">0",ref_off_from,"<="&({S}-1),ref_off_to,">"&({S}-1),ref_location,{C})'),
     ("net_change", "Net change in list", "count", "{m:wl_total}-{m:wl_prev}"),
+    # --- access, from the waiting clock (report month and the month before) ---
+    ("wl_over_clock", "Past target (clock)", "count", f'COUNTIFS({ON},{{T}},"<"&{{A}})'),
+    ("pct_within_clock", "% within target (clock)", "pct", 'IF({m:wl_total}=0,"",1-{m:wl_over_clock}/{m:wl_total})'),
+    ("wl_52_clock", "Waiting 52+ wks (clock)", "count", f'IF({{m:wl_52}}="","",COUNTIFS({ON},{{K}},"<"&{{A}}-364))'),
+    ("avg_wait_clock", "Average wait (clock, wks)", "weeks", f'IF({{m:wl_total}}=0,"",({{A}}-AVERAGEIFS({{K}},{ON}))/7)'),
+    ("longest_clock", "Longest wait (clock, wks)", "weeks", f'IF({{m:wl_total}}=0,"",({{A}}-MINIFS({{K}},{ON}))/7)'),
+    ("wl_9", "Waiting 9 wks or less (clock)", "count", f'COUNTIFS({ON},{{K}},">="&{{A}}-63)'),
+    ("pct_9wk", "% waiting 9 wks or less (clock)", "pct", 'IF({m:wl_total}=0,"",{m:wl_9}/{m:wl_total})'),
+    ("clock_moved", "Waiting, clock has moved", "count",
+     'IF({m:wl_52}="","",SUMPRODUCT(ISNUMBER({K})*({K}<>ref_date)*(ref_location<>"")*(((sel_crit="*")+(ref_location=sel_crit))>0)))'),
     # --- flow ---
     ("referrals", "Referrals received", "count", 'COUNTIFS(ref_date,">="&{S},ref_date,"<="&{E},ref_location,{C})'),
-    ("first_seen", "New patients seen", "count", 'COUNTIFS(ref_first_seen,">="&{S},ref_first_seen,"<="&{E},ref_location,{C})'),
+    ("first_seen", "New patients seen", "count", 'COUNTIFS(ref_seen_stop,">="&{S},ref_seen_stop,"<="&{E},ref_location,{C})'),
     ("removed", "Removed before seen", "count", 'COUNTIFS(dis_date,">="&{S},dis_date,"<="&{E},dis_seen,"No",dis_location,{C})'),
     ("demand_ratio", "Demand : activity", "ratio", 'IF(({m:first_seen}+{m:removed})=0,"",{m:referrals}/({m:first_seen}+{m:removed}))'),
     ("wait_seen_wks", "Wait of patients seen (wks)", "weeks",
-     'IFERROR(AVERAGEIFS(ref_days_to_seen,ref_first_seen,">="&{S},ref_first_seen,"<="&{E},ref_location,{C})/7,"")'),
+     'IFERROR(AVERAGEIFS(ref_days_to_seen,ref_seen_stop,">="&{S},ref_seen_stop,"<="&{E},ref_location,{C})/7,"")'),
+    ("wait_seen_clock", "Wait of patients seen (clock, wks)", "weeks",
+     'IFERROR(AVERAGEIFS(ref_clock_to_seen,ref_seen_stop,">="&{S},ref_seen_stop,"<="&{E},ref_location,{C})/7,"")'),
     ("pct_seen_in_target", "% seen within target", "pct",
-     'IF({m:first_seen}=0,"",COUNTIFS(ref_first_seen,">="&{S},ref_first_seen,"<="&{E},ref_location,{C},ref_seen_in_target,"Yes")/{m:first_seen})'),
+     'IF({m:first_seen}=0,"",COUNTIFS(ref_seen_stop,">="&{S},ref_seen_stop,"<="&{E},ref_location,{C},ref_seen_in_target,"Yes")/{m:first_seen})'),
     ("seen_window", "New seen (rolling window)", "count",
-     'COUNTIFS(ref_first_seen,">"&({A}-set_review_weeks*7),ref_first_seen,"<="&{A},ref_location,{C})'),
+     'COUNTIFS(ref_seen_stop,">"&({A}-set_review_weeks*7),ref_seen_stop,"<="&{A},ref_location,{C})'),
     ("clearance_wks", "Clearance time (wks)", "weeks", 'IF({m:seen_window}=0,"",{m:wl_total}/({m:seen_window}/set_review_weeks))'),
     # --- appointments ---
     ("appts", "Appointments (all)", "count", f"COUNTIFS({IN_M_APPT})"),
     ("attended", "Attended", "count", f'COUNTIFS({IN_M_APPT},appt_outcome,"Attended")'),
-    ("dna", "DNA", "count", f'COUNTIFS({IN_M_APPT},appt_outcome,"DNA")'),
-    ("pt_cancel", "Cancelled by patient", "count", f'COUNTIFS({IN_M_APPT},appt_outcome,"Cancelled by Patient")'),
+    ("dna", "DNA", "count", f'COUNTIFS({IN_M_APPT},appt_missed,"Yes")'),
+    ("pt_cancel", "Cancelled by patient", "count", f'COUNTIFS({IN_M_APPT},appt_outcome,"Cancelled by Patient",appt_missed,"No")'),
     ("svc_cancel", "Cancelled by service", "count", f'COUNTIFS({IN_M_APPT},appt_outcome,"Cancelled by Service")'),
     ("booked", "Still booked", "count", f'COUNTIFS({IN_M_APPT},appt_outcome,"Booked")'),
     ("att_new", "Attended - new", "count", f'COUNTIFS({IN_M_APPT},appt_outcome,"Attended",appt_type,"New")'),
     ("att_review", "Attended - review", "count", f'COUNTIFS({IN_M_APPT},appt_outcome,"Attended",appt_type,"Review")'),
     ("dna_rate", "DNA rate", "pct", 'IF(({m:attended}+{m:dna})=0,"",{m:dna}/({m:attended}+{m:dna}))'),
+    ("dna_new", "Missed - new", "count", f'COUNTIFS({IN_M_APPT},appt_missed,"Yes",appt_type,"New")'),
+    ("dna_review", "Missed - review", "count", f'COUNTIFS({IN_M_APPT},appt_missed,"Yes",appt_type,"Review")'),
+    ("dna_new_rate", "Missed rate - new", "pct", 'IF(({m:att_new}+{m:dna_new})=0,"",{m:dna_new}/({m:att_new}+{m:dna_new}))'),
+    ("dna_review_rate", "Missed rate - review", "pct", 'IF(({m:att_review}+{m:dna_review})=0,"",{m:dna_review}/({m:att_review}+{m:dna_review}))'),
     ("pt_cancel_rate", "Patient cancellation rate", "pct", 'IF({m:appts}=0,"",{m:pt_cancel}/{m:appts})'),
     ("svc_cancel_rate", "Service cancellation rate", "pct", 'IF({m:appts}=0,"",{m:svc_cancel}/{m:appts})'),
     ("late_cancels", "Late cancellations", "count", f'COUNTIFS({IN_M_APPT},appt_late,"Yes")'),
@@ -90,6 +118,8 @@ METRICS: list[tuple[str, str, str, str]] = [
 ]
 
 FIRST_METRIC_COL = 5  # E
+CLOCK_COLS = {LAST: ("ref_clock_asat", "ref_target_asat"), PREV: ("ref_clock_prev", "ref_target_prev")}
+CLOCK_ONLY = {m[0] for m in METRICS if "{K}" in m[3]} | {"pct_within_clock", "pct_9wk"}  # blank before the last two months
 
 
 def metric_col(key: str) -> int:
@@ -105,9 +135,10 @@ def metric_ref(key: str, row: int = LAST, absolute=True) -> str:
 
 
 def _resolve(tpl: str, row: int) -> str:
-    rep = {"S": f"$A{row}", "E": f"$B{row}", "A": f"$C{row}", "C": "sel_crit"}
+    clock, target = CLOCK_COLS.get(row, ("", ""))
+    rep = {"S": f"$A{row}", "E": f"$B{row}", "A": f"$C{row}", "C": "sel_crit", "K": clock, "T": target}
     tpl = re.sub(r"\{m:(\w+)\}", lambda m: f"{S.col(metric_col(m.group(1)))}{row}", tpl)
-    tpl = re.sub(r"\{([SEAC])\}", lambda m: rep[m.group(1)], tpl)
+    tpl = re.sub(r"\{([SEACKT])\}", lambda m: rep[m.group(1)], tpl)
     return S.xl(tpl)
 
 
@@ -125,10 +156,16 @@ def build_calc(wb, staff_count: int) -> dict:
     ws["J4"], ws["L4"] = "Clinic criterion", '=IF(OR(sel_loc="All",sel_loc=""),"*",sel_loc)'
     ws["C4"].number_format = "mmm yyyy"
     ws["H4"].number_format = "dd/mm/yyyy"
-    for a in ("A4", "E4", "J4"):
+    for a in ("A4", "E4", "J4", "N4", "Q4"):
         ws[a].font = S.font(9, True, S.INK_2)
     S.add_name(wb, "sel_crit", f"{SHEET}!$L$4")
     S.add_name(wb, "calc_asat", f"{SHEET}!$H$4")
+    S.add_name(wb, "calc_prev", f"{SHEET}!$C${PREV}")
+    # waiting-rule switches (1 = on), read by the tracker formulas
+    ws["N4"], ws["P4"] = "NI rules on", '=IF(set_wait_rules="Northern Ireland",1,0)'
+    ws["Q4"], ws["S4"] = "Therapy rules on", '=IF(AND(P4=1,set_service_type="Therapy (AHP)"),1,0)'
+    S.add_name(wb, "rule_ni", f"{SHEET}!$P$4")
+    S.add_name(wb, "rule_therapy", f"{SHEET}!$S$4")
 
     # ---- monthly metric table ----
     heads = ["Month start", "Month end", "As at", "Label"] + [m[1] for m in METRICS]
@@ -146,7 +183,7 @@ def build_calc(wb, staff_count: int) -> dict:
         ws.cell(r, 3, f"=MIN(B{r},TODAY())").number_format = "dd/mm/yyyy"
         ws.cell(r, 4, f'=TEXT(A{r},"mmm yy")')
         for i, (key, _, unit, tpl) in enumerate(METRICS):
-            c = ws.cell(r, FIRST_METRIC_COL + i, _resolve(tpl, r))
+            c = ws.cell(r, FIRST_METRIC_COL + i, None if key in CLOCK_ONLY and r not in CLOCK_COLS else _resolve(tpl, r))
             c.number_format = S.NUM_FORMATS[unit]
             c.font = S.font(9)
         for cc in range(1, last_col + 1):
@@ -187,8 +224,8 @@ def build_calc(wb, staff_count: int) -> dict:
         lo = f"INDEX(band_min,{i + 1})"
         hi = f"INDEX(band_min,{i + 2})" if i < nb - 1 else "100000"
         band_rows.append([f"=INDEX(band_label,{i + 1})",
-                          f'=COUNTIFS(ref_date,"<="&({asat}-{lo}*7),ref_date,">"&({asat}-{hi}*7),ref_wait_end,">"&{asat},ref_location,{crit})'])
-    block("bands", "Waiting list by time waited (as at report date)", ["Band", "Patients"], band_rows, [None, "#,##0"])
+                          f'=COUNTIFS(ref_clock_asat,"<="&({asat}-{lo}*7),ref_clock_asat,">"&({asat}-{hi}*7),ref_location,{crit})'])
+    block("bands", "Waiting list by weeks on the waiting clock (as at report date)", ["Band", "Patients"], band_rows, [None, "#,##0"])
 
     def list_block(key, title, list_key, n, count_tpl):
         rows_ = []
@@ -199,9 +236,9 @@ def build_calc(wb, staff_count: int) -> dict:
 
     lists = schema["lists"]
     list_block("wl_category", "Waiting list by category (as at report date)", "categories", len(lists["categories"]["values"]),
-               f'COUNTIFS(ref_category,{{v}},ref_date,"<="&{asat},ref_wait_end,">"&{asat},ref_location,{crit})')
+               f'COUNTIFS(ref_category,{{v}},ref_clock_asat,">0",ref_location,{crit})')
     list_block("wl_location", "Waiting list by clinic / locality (as at report date, all clinics)", "locations", len(lists["locations"]["values"]),
-               f'COUNTIFS(ref_location,{{v}},ref_date,"<="&{asat},ref_wait_end,">"&{asat})')
+               f'COUNTIFS(ref_location,{{v}},ref_clock_asat,">0")')
     list_block("cancel_reasons", "Cancellation & DNA reasons (12 months)", "cancel_reasons", len(lists["cancel_reasons"]["values"]),
                f'COUNTIFS(appt_reason,{{v}},appt_date,">="&{win_start},appt_date,"<="&{win_end},appt_location,{crit})')
     list_block("discharge_reasons", "Discharge reasons (12 months)", "discharge_reasons", len(lists["discharge_reasons"]["values"]),
@@ -220,7 +257,7 @@ def build_calc(wb, staff_count: int) -> dict:
             f'=IF({sc}="","",SUMIFS(stf_clinical,stf_staff,{sc},stf_month,sel_month))',
             f'=IF({sc}="","",COUNTIFS(appt_clinician,{sc},appt_month,sel_month,appt_outcome,"Attended",appt_type,"New"))',
             f'=IF({sc}="","",COUNTIFS(appt_clinician,{sc},appt_month,sel_month,appt_outcome,"Attended",appt_type,"Review"))',
-            f'=IF({sc}="","",COUNTIFS(appt_clinician,{sc},appt_month,sel_month,appt_outcome,"DNA"))',
+            f'=IF({sc}="","",COUNTIFS(appt_clinician,{sc},appt_month,sel_month,appt_missed,"Yes"))',
             f'=IF({sc}="","",IF(N(C{{r}})=0,"",SUMIFS(appt_mins,appt_clinician,{sc},appt_month,sel_month,appt_outcome,"Attended")/60/C{{r}}))',
         ])
     first_r = row + 2
