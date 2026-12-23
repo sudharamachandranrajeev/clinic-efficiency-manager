@@ -5,6 +5,11 @@ The **schema version** (`schema/clinic_schema.json`) changes separately. See doc
 
 ## [Unreleased]
 ### Added
+- **Control Chart** sheet: pick a measure and a clinic to see if it has really changed or is moving as usual. Average, usual range and target over up to 24 finished months, 14 measures, and the answer in words. Method: NHS England, Making Data Count (XmR chart).
+- Six KPI tiles: median wait and the wait 95 in 100 patients fall within, for patients still waiting, patients seen, and from the original referral. *Too few* shows under 20 patients.
+- Setting: how many months in a row on one side of the average count as a real change (default 7). Existing tiles, the Book Next order and the Action List are unchanged. Schema 2.2.0.
+- Clinic Service Tracker: charts show the average, the usual range and a shaded forecast range. *Limits restart from* gives a measure a fresh start after a known change.
+- Rebuilding the Clinic Service Tracker from an older copy now also keeps settings, drop-down lists, suggested actions and restart dates.
 - **Action List** sheet: one line per patient who needs something done, most serious first. Red flag not triaged, overdue reviews, seen with no next step, visits with no outcome, referrals to close, late registration, triage or letters, reviews to book, letters after a list check, six-month updates, list checks and records with a wrong or missing date. On by default (Settings > Action List checks).
 - New columns to type in. Referrals: Registered On, Triaged On, Triage Result, Patient Told On, Last Update Sent, Last Checked, Check Result. Appointments: Review Due By, Review Risk. Discharges: Removed After List Check?, Patient Letter Sent, GP / Referrer Letter Sent.
 - Six KPI tiles: reviews overdue, longest overdue review, seen with no next step, 6 months+ with no update (these four show today), triaged in 3 working days, told in 1 working day.
@@ -29,6 +34,7 @@ The **schema version** (`schema/clinic_schema.json`) changes separately. See doc
 - Clinic Service Tracker status now uses both the recent change and the forecast: Act now, Watch, On track, Improving or No data.
 
 ### Changed
+- Clinic Service Tracker: better and worse are now judged with control chart rules, not by comparing two periods, which often called chance a change. New statuses: Steady, Changed and Too early to say (fewer than 15 months). The waiting list is judged on its change each month. Forecasts use the average of recent months with a range, not a straight line. **Settings > Judge change by > Period comparison** gives the earlier figures.
 - With Northern Ireland rules on: six waiting tiles count from the current clock, Book Next is ordered by priority and then the oldest clock date, and a patient cancellation told on the day counts as a missed visit. The 12-month waiting charts still count from the original referral. Schema 2.0.0.
 - KPI "Demand : capacity" is now "Demand : activity", because it compares referrals with patients seen, not with available slots. The KPI id (`demand_ratio`) and the calculation are unchanged.
 - Reminder advice is now two reminders, about 3 days and 1 day before.

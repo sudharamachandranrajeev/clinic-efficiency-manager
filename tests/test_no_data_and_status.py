@@ -97,6 +97,11 @@ def test_referrals_but_nobody_seen(books):
     assert tiles["dna_rate"][0] == 1                     # nobody attended; one patient cancelled on the day, which counts as missed
     assert tiles["pct_within"][0] == 1 and tiles["pct_within"][2] == "✔ On target"
     assert "no data" in tiles["pct_within"][1]           # last month was empty
+    # two patients: the middle wait means something, the wait that 95 in 100 fall within does not
+    assert isinstance(tiles["median_wait"][0], (int, float)) and tiles["median_wait"][1] == "Last month no data"
+    for k in ("p95_wait", "p95_ref"):
+        assert tiles[k] == ("Too few", "Last month no data", "– Under 20 patients"), k
+    assert tiles["p95_seen"][2] == "– No data"           # nobody seen at all
     ws = load_workbook(books["unseen"], data_only=True)["Dashboard"]
     checks = {ws.cell(r, 14).value: ws.cell(r, 22).value for r in range(1, ws.max_row + 1) if ws.cell(r, 14).value}
     assert checks["Cancellations with no Date Cancelled"] == 1

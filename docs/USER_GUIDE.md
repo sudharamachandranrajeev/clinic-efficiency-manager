@@ -16,6 +16,7 @@ This guide is for team leads, administrators and clinicians using the workbook d
    * *Action List checks*: **On** (default) or **Off**. The limits under it can all be changed. A blank limit turns that check off. See [section 5](#5-action-list).
    * *Check referral timers from*: referrals received before this date are not checked for registration, triage and patient-told limits.
    * *Bank holidays*: Northern Ireland dates for 2024 to 2029. Add your own closed days, and new years when they are published.
+   * *Real change: months in a row on one side*: how many months count as a real change on the Control Chart (default 7). See [section 7](#7-control-chart).
    * *Priorities & wait targets*: target weeks for each priority, **highest priority first**. Red flag (2 weeks) comes from the Northern Ireland access protocol. Urgent and Routine are a local choice.
    * *Team*: every clinician and support worker. These names feed the Clinician and Staff drop-downs.
    * *KPI targets*: review each target and *watch margin* with your service lead. Targets marked *Local choice* have no published source.
@@ -140,6 +141,8 @@ Good to know:
   * **No data** means there was nothing to measure that month. It is not zero and it is not scored. Line charts in Excel draw no point for that month. LibreOffice draws it as zero, so trust the tile.
   * With Northern Ireland rules, tiles with **clock** in the name count from the current clock date.
   * Context-only measures show ▲/▼ change on last month instead.
+  * **Typical & longest waits**: the *median* is the middle patient, so half wait less and half wait more. *95 in 100* is the wait that 95 of every 100 patients fall within. Averages can hide a few very long waits. These two do not.
+  * **Too few** means fewer than 20 patients. With so few, "95 in 100" would only repeat the longest wait.
   * Tiles marked **Today** always show today, whatever report month you pick. Their dates are typed over as you work, so past months cannot be rebuilt.
   * Hover over a tile's title to see its definition.
 * **Charts** show the 12 months up to the report month. The "now" charts use the report month's as-at date.
@@ -147,7 +150,44 @@ Good to know:
 
 Workforce figures are always team-wide. The clinic filter applies to referrals, appointments and discharges.
 
-## 7. Common questions
+## 7. Control Chart
+
+Every figure goes up and down from month to month by chance. The *Control Chart* sheet tells you whether a figure has **really changed**.
+
+1. Pick a **measure** and a **clinic** in the yellow boxes.
+2. Read the answer at the top.
+3. Look at the chart to see when it happened.
+
+| It says | It means |
+|---|---|
+| **No real change** | The figure is moving as usual. This does not mean the figure is good |
+| **Real change, for the better** or **for the worse** | The latest month shows at least one of the four signs below |
+| **Too early to say** | There are fewer than 15 months of figures. The chart shows the median and no limits |
+| **Will usually meet it** (target) | Even a poor month should be within target, if nothing changes |
+| **Will usually miss it** (target) | Even a good month should be outside target. Something has to change to reach it |
+| **Hit or miss by chance** (target) | The target is inside the usual range, so some months meet it and some do not |
+
+The four signs of real change:
+* a month outside the usual range (the dashed lines)
+* 7 or more months in a row on one side of the middle line (you can change the 7 in Settings)
+* six months in a row rising, or six falling
+* two of three months close to the same edge of the usual range.
+
+Good to know:
+* It uses up to 24 months that have ended. The current month is left out until it ends.
+* The chart ends at the **Report month** picked on the Dashboard. To see the newest months, pick the latest month there.
+* If signs point both ways, the one for the worse decides. For example, a wait that is falling but still above its average for 7 months.
+* A clinic's counts (referrals, new patients, change in the list) start at that clinic's first referral. A new clinic says *Too early to say* until it has 15 months.
+* If a record holds an error such as `#N/A`, that month is left out and *Please note* says so.
+* The newest month can still move while records are being finished.
+* ▲ marks an unusual month that is better, ◆ one that is worse, ■ one that is neither.
+* The **waiting list** is judged on how much it changes each month. Its size drifts by nature, so its size would raise false alarms.
+* **Average wait** and **within target** for patients still waiting carry over from month to month, so read their signs with care.
+* A bad month stays in the limits. Nothing is taken out for you.
+* Even with no real change, about 2 months in 100 show a sign. With many measures, expect one now and then.
+* The method is an XmR chart, as in NHS England's [Making Data Count](https://www.england.nhs.uk/publication/making-data-count/). The limits are the average ± 2.66 × the average change between months ([Mohammed and others, 2008](https://elft.nhs.uk/sites/default/files/import-news/Mohammed-et-al-2008-Plotting-basic-control-charts.pdf)).
+
+## 8. Common questions
 
 **Why is a patient still on the waiting list after being booked?**
 Waiting-list rules count everyone who has not yet been *seen*. The clock stops at the first **attended** appointment (Therapy: when treatment starts).

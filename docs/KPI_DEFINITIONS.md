@@ -17,6 +17,17 @@ A rate, ratio or average with nothing to measure shows **No data**. It is never 
 | **Waiting 52+ weeks** | Patients on the waiting list who have waited more than 52 weeks. Counted from the current waiting clock (the referral date, if Waiting rules is 'Referral date only'). | ≤ 0 | Starting point: confirm locally | No patient should wait over a year. |
 | **Clearance time (weeks)** | Waiting list ÷ average new patients first seen per week over the rolling window (Settings). | ≤ 13 | Starting point: confirm locally | How long it would take to see everyone on today's list at current throughput, with no new referrals. |
 
+## Typical & longest waits
+
+| KPI | Definition | Default target | Target basis | Why it matters |
+|---|---|---|---|---|
+| **Median wait (weeks)** | Half of the patients on the list have waited this long or less, on the waiting clock, at the as-at date. This is the median. | n/a | n/a | A few very long waits pull an average up. The median shows what a typical patient has faced so far. |
+| **95 in 100 wait up to (weeks)** | 95 in 100 patients on the list have waited this long or less, on the waiting clock, at the as-at date (the 95th percentile). About 1 in 20 have waited longer. Needs 20 patients. | n/a | n/a | Shows the long waits without resting on one patient, as the longest wait does. Northern Ireland publishes this figure. |
+| **Median wait, seen (weeks)** | Half of the patients whose wait ended in the report month had waited this long or less, on the waiting clock. This is the median. | n/a | n/a | What a typical patient seen this month had to wait. |
+| **95 in 100 seen within (weeks)** | 95 in 100 patients whose wait ended in the report month had waited this long or less, on the waiting clock (the 95th percentile). Needs 20 patients. | n/a | n/a | Shows how long the longest-waiting patients had waited when they were seen. |
+| **Median from referral (weeks)** | Half of the patients on the list have waited this many weeks or less from the original referral date. | n/a | n/a | The patient's real time since referral, even when the waiting clock has moved. |
+| **95 in 100, from referral (weeks)** | 95 in 100 patients on the list have waited this many weeks or less from the original referral date. Needs 20 patients. | n/a | n/a | The long waits as patients have lived them, even when the waiting clock has moved. |
+
 ## Northern Ireland waits & missed visits
 
 | KPI | Definition | Default target | Target basis | Why it matters |

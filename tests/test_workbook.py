@@ -74,7 +74,7 @@ def test_demo_workbook_matches_reference(tmp_path_factory, demo, loc):
             if expected is None:          # nothing to measure: blank, never a made-up zero
                 assert got in (None, ""), (loc, month, key)
             else:
-                assert got == pytest.approx(expected, abs=1e-6), (loc, month, key)
+                assert got == (expected if isinstance(expected, str) else pytest.approx(expected, abs=1e-6)), (loc, month, key)
     wb.close()
 
 

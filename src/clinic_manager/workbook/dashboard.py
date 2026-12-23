@@ -155,7 +155,7 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
         for j in range(3):
             ws.column_dimensions[S.col(c + j)].width = TILE_W
         ws.column_dimensions[S.col(c + 3)].width = GAP_W
-    S.page_fill(ws, 180, LAST_COL + 1)
+    S.page_fill(ws, 200, LAST_COL + 1)
 
     # ---- header band ----
     for r in (2, 3):
@@ -260,9 +260,10 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
         anchor_row = row + (i // 2) * CHART_ROWS
         anchor_col = "B" if i % 2 == 0 else "N"
         ws.add_chart(ch, f"{anchor_col}{anchor_row}")
-        if i in (4, 10):                                       # printing: keep every chart on one page
+        if i in (2, 8):                                        # printing: keep every chart on one page
             ws.row_breaks.append(Break(id=anchor_row - 1))
     row += ((len(charts) + 1) // 2) * CHART_ROWS + 1
+    ws.row_breaks.append(Break(id=row - 1))
 
     # ---- clinician table ----
     ws.cell(row, 2, "CLINICIAN ACTIVITY: REPORT MONTH (ALL CLINICS)").font = S.font(9, True, S.TEAL)
@@ -382,19 +383,20 @@ def _tile(ws, r, c, k: dict) -> None:
     live = re.sub(r"\{(\w+)\|([^}]+)\}", r'"&lim_\1&" \2"&IF(lim_\1=1,"","s")&"', k["live_name"]) if k.get("live_name") else None
     lab = ws.cell(r, c, f'=IF(rule_ni=1,"{k["clock_name"]}","{k["name"]}")' if k.get("clock_name") else f'=IF(ISNUMBER({v}),"{live}","{k["name"]}")' if live else k["name"])
     lab.font, lab.alignment = S.font(9, True, S.INK_2), S.align(indent=1, v="bottom")
-    val = ws.cell(r + 1, c, f'=IF(ISNUMBER({v}),{v},"–")')
+    few = lambda ref, text, other: f'IF({ref}="{M.TOO_FEW}","{text}",{other})' if metric in M.CAN_BE_TOO_FEW else other
+    val = ws.cell(r + 1, c, f'=IF(ISNUMBER({v}),{v},{few(v, M.TOO_FEW, chr(34) + "–" + chr(34))})')
     val.font, val.alignment = S.font(22, True, S.INK), S.align(indent=1)
     val.number_format = S.NUM_FORMATS[unit]
     today = metric in M.TODAY_ONLY                            # no month before to compare with
     none = "► Shows today" if today else "► No data last month"
     when = "Today  ·  " if today else "Last month "
-    last = '"no target"' if today else f'IF(ISNUMBER({p}),TEXT({p},"{fmt}"),"no data")'
+    last = '"no target"' if today else f'IF(ISNUMBER({p}),TEXT({p},"{fmt}"),{few(p, "too few", chr(34) + "no data" + chr(34))})'
     sub = ws.cell(r + 2, c,
                   f'=IF({dir_}="info","{when}"&{last},"{when if today else ""}Target "&IF({dir_}="lower","≤ ","≥ ")'
                   f'&TEXT({tgt},"{fmt}")' + ("" if today else f'&"  ·  Last month "&{last}') + ")")
     sub.font, sub.alignment = S.font(8, color=S.MUTED), S.align(indent=1)
     status = ws.cell(r + 3, c,
-                     f'=IF(NOT(ISNUMBER({v})),"– No data",IF({dir_}="info",IF(NOT(ISNUMBER({p})),"{none}",IF({v}={p},"► No change on last month",IF({v}>{p},"▲ ","▼ ")&TEXT(ABS({v}-{p}),"{fmt}")&" on last month")),'
+                     f'=IF(NOT(ISNUMBER({v})),{few(v, f"– Under {M.FEW} patients", chr(34) + "– No data" + chr(34))},IF({dir_}="info",IF(NOT(ISNUMBER({p})),{few(p, "► Too few last month", chr(34) + none + chr(34))},IF({v}={p},"► No change on last month",IF({v}>{p},"▲ ","▼ ")&TEXT(ABS({v}-{p}),"{fmt}")&" on last month")),'
                      f'IF(IF({dir_}="lower",{v}<={tgt},{v}>={tgt}),"✔ On target",'
                      f'IF(IF({dir_}="lower",{v}<={tgt}+{amb},{v}>={tgt}-{amb}),"● Watch","✖ Off target"))))')
     status.font, status.alignment = S.font(9, True, S.INK_2), S.align(indent=1)

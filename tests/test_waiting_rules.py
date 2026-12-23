@@ -225,7 +225,7 @@ def test_checks_name_the_problem(books):
 def test_figures_match_a_separate_calculation(books, name, therapy, row, start, end):
     got = calc(books[0][name], row)
     for key, want in waiting_figures(books[2 if therapy else 1], start, end, therapy=therapy, rules=name != "off").items():
-        assert (got[key] in (None, "")) if want is None else got[key] == pytest.approx(want, abs=1e-9), key
+        assert (got[key] in (None, "")) if want is None else got[key] == (want if isinstance(want, str) else pytest.approx(want, abs=1e-9)), key
 
 
 def test_missed_first_visits_by_hand(books):

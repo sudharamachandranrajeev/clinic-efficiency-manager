@@ -55,7 +55,8 @@ locked-down healthcare PCs.
 | Sheet | Purpose |
 |---|---|
 | **Home** | Quick-start steps, navigation, colour key, headline numbers |
-| **Dashboard** | Report-month and clinic selectors, 36 KPI tiles with RAG status, 14 charts, clinician activity, data-quality checks |
+| **Dashboard** | Report-month and clinic selectors, 42 KPI tiles with RAG status, 14 charts, clinician activity, data-quality checks |
+| **Control Chart** | Has one measure really changed, or is it moving as usual? Average, usual range and target over 24 months, with the answer in words |
 | **Book Next** | Booking queue of unbooked patients: highest priority first, then longest wait, with *Overdue* and *Due within 2 weeks* flags |
 | **Action List** | One line per patient who needs something done, with counts for each kind of problem and filters for clinic and problem |
 | **Referrals** | Referral tracker. Status, current clock date and why it moved, target date, breach flag and wait band are calculated automatically |
@@ -88,6 +89,9 @@ average wait from referral, patients with a moved clock.
 **Reviews, next steps & referral timers:** reviews overdue, longest overdue review, seen with no next step, 6 months+ with no update,
 triaged in 3 working days, patient told in 1 working day.
 
+**Typical & longest waits:** the median wait and the wait that 95 in 100 patients fall within, for patients still waiting, patients seen,
+and from the original referral.
+
 Every target is editable on the **Settings** sheet. Definitions are in [docs/KPI_DEFINITIONS.md](docs/KPI_DEFINITIONS.md).
 
 </details>
@@ -99,7 +103,8 @@ Every target is editable on the **Settings** sheet. Definitions are in [docs/KPI
 * **See lost capacity.** DNAs, late cancellations and unfilled slots are counted, with their reasons.
 * **Match capacity to demand.** Referrals vs new patients seen, the demand : activity ratio and clearance time show early when the list will grow.
 * **Plan around real staffing.** Availability, sickness and admin/travel time show how many clinical hours exist.
-* **Watch the tail.** The longest wait, 52+ week waits and the wait-band chart keep the oldest referrals visible.
+* **Tell real change from chance.** The *Control Chart* says in words whether a figure has really changed, so you act on what matters.
+* **Watch the tail.** The longest wait, the wait 95 in 100 patients fall within, 52+ week waits and the wait-band chart keep the oldest referrals visible.
 
 ## How To Use
 
@@ -118,15 +123,16 @@ Full guide: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 patient requests, incomplete messages, cancellations and the reserve list. You type core figures (waiting list, average
 wait, DNA rate and so on) once a month on **Service Figures**. There is no copying between files.
 
-* **Overview**: one card per area (▲ got better, ▼ got worse). It also shows the biggest wins, the biggest slips, and
+* **Overview**: one card per area (▲ really got better, ▼ really got worse). It also shows the clearest changes, and
   **Areas to improve**, with a suggested action for each.
-* **Projections**: a straight-line trend through recent months, carried forward up to 6 months. Pick any measure to
-  see what happened (solid line) and the forecast (dashed line).
+* **Real change or chance**: every measure is checked with control chart rules (NHS England, *Making Data Count*), so normal ups
+  and downs are not called better or worse. It needs 15 months. Settings can switch back to comparing two periods.
+* **Forecasts**: up to 6 months ahead, with a shaded range that should hold the real figure about 8 times in 10.
 * **Trends**: one headline chart per area, each with its forecast.
 * **Your choices at the top**: which month to report up to, how many months to compare, and how far ahead to forecast.
 
 > [!NOTE]
-> A forecast is a guide, not a promise. It needs at least 3 months of figures and cannot know about changes you plan.
+> A forecast is a guide, not a promise. It needs at least 6 months of figures and cannot know about changes you plan or a busy season.
 
 Already using the separate tracker files? Whoever builds the tool can merge them into one new file. The new file name
 comes first, then the old files:
@@ -136,8 +142,9 @@ python -m clinic_manager.trackers single Clinic_Service_Tracker.xlsx Discharge_T
 ```
 
 The command also accepts a Service Impact file (for the core figures) or an older copy of the single workbook. It
-refuses to overwrite an existing file and refuses two files for the same tracker. Drop-down lists and settings are not
-copied, so check **Settings** afterwards.
+refuses to overwrite an existing file and refuses two files for the same tracker. From an older copy of the single
+workbook, settings, drop-down lists, suggested actions and restart dates are kept too, and it lists anything it could not
+copy. From the separate files only the records are copied, so check **Settings** afterwards.
 
 ### Building it from source
 

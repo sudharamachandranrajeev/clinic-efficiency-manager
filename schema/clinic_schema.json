@@ -1,6 +1,6 @@
 {
   "$comment": "Single source of truth for the Clinic Efficiency Manager data model. The Excel builder, CSV import/export and the planned web app all read this file. Column 'key' values are stable identifiers: never rename a key, add new ones instead. Formulas use {key} for a same-row cell and <prefix>_<key> named ranges for whole columns.",
-  "schema_version": "2.1.0",
+  "schema_version": "2.2.0",
   "tables": [
     {
       "name": "Referrals",
@@ -340,6 +340,7 @@
     {"key": "soon_weeks", "label": "Show unbooked reviews due within (weeks)", "value": 6, "type": "int", "blank_ok": true, "help": "NI access protocol 2.6.3: a review needed within six weeks is agreed before the patient leaves. Blank turns this check off."},
     {"key": "update_months", "label": "Update waiting patients every (months)", "value": 6, "type": "int", "blank_ok": true, "help": "NI Ombudsman recommendation, March 2026 (R3.2). Blank turns this check off."},
     {"key": "check_weeks", "label": "Check each waiting patient every (weeks)", "value": 4, "type": "int", "blank_ok": true, "help": "Local choice. The protocol sets monthly as the minimum for checking data (1.8.1). A check can be a look at the record. Blank turns this check off."},
+    {"key": "shift_months", "label": "Real change: months in a row on one side", "value": 7, "type": "int", "help": "Control Chart sheet. This many months in a row above, or below, the middle line count as a real change. NHS England says most people use 7 to 9. A lower number finds change sooner but gives more false alarms. From 5 to 12."},
     {"key": "open_date", "label": "Open-wait placeholder date (do not change)", "value": "2999-12-31", "type": "date", "locked": true}
   ],
   "holidays_source": "https://www.gov.uk/bank-holidays (Northern Ireland, read 22 December 2026)",

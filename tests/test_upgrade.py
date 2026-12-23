@@ -4,6 +4,7 @@ data/workbook_before_ni_rules.xlsx was built by the version before the Northern 
 data, then given its own settings: priorities out of order, an extra list item, changed targets, and a few bad or missing dates.
 
 data/workbook_before_action_list.xlsx was built by the version before the Action List (commit 304be8e) from fictional data.
+data/workbook_before_control_chart.xlsx was built by the version before the Control Chart (commit 1b46582) from the same data, with review and letter dates added.
 """
 import shutil
 from datetime import date, datetime, timedelta
@@ -21,6 +22,7 @@ from clinic_manager.workbook.data_sheets import HEADER_ROW
 
 OLD = ROOT / "tests" / "data" / "workbook_before_ni_rules.xlsx"
 BATCH2 = ROOT / "tests" / "data" / "workbook_before_action_list.xlsx"
+BATCH3 = ROOT / "tests" / "data" / "workbook_before_control_chart.xlsx"
 LO = (ROOT / "tools" / "libreoffice" / "program" / "soffice.exe").exists() or shutil.which("soffice") or shutil.which("libreoffice")
 
 
@@ -174,7 +176,7 @@ def by_header(rows, marker, n=None):
 
 
 @pytest.mark.skipif(not LO, reason="LibreOffice not installed")
-@pytest.mark.parametrize("before,action_on", [(OLD, "On"), (BATCH2, "On"), (BATCH2, "Off")])
+@pytest.mark.parametrize("before,action_on", [(OLD, "On"), (BATCH2, "On"), (BATCH2, "Off"), (BATCH3, "On")])
 def test_figures_match_the_version_before(tmp_path, short_tables, before, action_on):
     """Same data and settings, both files recalculated: every figure the old version had must be the same."""
     (tables, staff), (config, _) = read_workbook(before), read_config(before)
@@ -200,7 +202,7 @@ def test_figures_match_the_version_before(tmp_path, short_tables, before, action
 
     def tiles(g, name):                                               # value, sub-line, status
         return next([g[r + d][c] for d in (1, 2, 3)] for r, row in enumerate(g) for c, v in enumerate(row) if v == name)
-    added = {k["id"] for k in load_kpis() if k["group"].startswith("Reviews, next steps")}
+    added = {k["id"] for k in load_kpis() if k["group"].startswith(("Typical", "Reviews, next steps") if before != BATCH3 else "Typical")}
     if before == OLD:
         added |= {"dna_new_rate", "dna_review_rate", "pct_9wk", "wl_52_ref", "avg_wait_ref", "clock_moved"}
     for k in load_kpis():
@@ -216,6 +218,9 @@ def test_figures_match_the_version_before(tmp_path, short_tables, before, action
         top = next(i for i, r in enumerate(g) if "Referral ID" in r)
         return [v for r in g[:top] for v in r if isinstance(v, (int, float))]
     assert stats(grid(a, "Book Next")) == stats(grid(b, "Book Next"))
+    if before == BATCH3:
+        old_list, new_list = grid(a, "Action List"), grid(b, "Action List")
+        assert old_list == new_list and sum("Referral" in str(v) or bool(v) for r in old_list for v in r) > 300
     assert compared > 5000
 
 

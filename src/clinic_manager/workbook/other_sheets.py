@@ -58,8 +58,9 @@ def build_home(wb, demo: bool) -> None:
         ("5  Discharges", "Log discharges and removals from the waiting list."),
         ("6  Staffing", "Once a week, enter each team member's contracted hours and any leave, sickness, training and admin time."),
         ("7  Dashboard", "Pick the Report month and Clinic at the top. Every KPI and chart updates automatically."),
-        ("8  Book Next", "Use the prioritised list to fill clinic slots. Start at the top."),
-        ("9  Action List", "Work down the patients who need something done: overdue reviews, no next step, late triage or letters, list checks."),
+        ("8  Control Chart", "Pick a measure to see if it has really changed, or is only moving up and down as usual."),
+        ("9  Book Next", "Use the prioritised list to fill clinic slots. Start at the top."),
+        ("10  Action List", "Work down the patients who need something done: overdue reviews, no next step, late triage or letters, list checks."),
     ]
     for a, b in steps:
         a_ = ws.cell(r, 2, a)
@@ -73,6 +74,7 @@ def build_home(wb, demo: bool) -> None:
     heading("Sheets")
     sheets = [
         ("Dashboard", "KPI tiles with red / amber / green status, and 12-month trend charts."),
+        ("Control Chart", "Has one measure really changed? Average, usual range and target over 24 months, with the answer in words."),
         ("Book Next", "Unbooked patients in booking order, with overdue and due-soon flags."),
         ("Action List", "Patients who need something done, most serious first. Reviews, next steps, triage, letters, updates and list checks."),
         ("Referrals", "Referral tracker. The waiting list and wait times are calculated here."),
