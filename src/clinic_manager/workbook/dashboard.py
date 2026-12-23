@@ -1,6 +1,7 @@
 """Dashboard sheet: controls, KPI tiles with RAG status, and native Excel charts."""
 from __future__ import annotations
 
+import re
 from datetime import date
 
 from openpyxl.chart import BarChart, LineChart, Reference
@@ -14,6 +15,7 @@ from openpyxl.drawing.text import CharacterProperties, Font as DFont, Paragraph,
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Protection
 from openpyxl.worksheet.datavalidation import DataValidation
+from openpyxl.worksheet.pagebreak import Break
 
 from ..schema import load_kpis
 from . import metrics as M
@@ -153,7 +155,7 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
         for j in range(3):
             ws.column_dimensions[S.col(c + j)].width = TILE_W
         ws.column_dimensions[S.col(c + 3)].width = GAP_W
-    S.page_fill(ws, 160, LAST_COL + 1)
+    S.page_fill(ws, 180, LAST_COL + 1)
 
     # ---- header band ----
     for r in (2, 3):
@@ -258,6 +260,8 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
         anchor_row = row + (i // 2) * CHART_ROWS
         anchor_col = "B" if i % 2 == 0 else "N"
         ws.add_chart(ch, f"{anchor_col}{anchor_row}")
+        if i in (4, 10):                                       # printing: keep every chart on one page
+            ws.row_breaks.append(Break(id=anchor_row - 1))
     row += ((len(charts) + 1) // 2) * CHART_ROWS + 1
 
     # ---- clinician table ----
@@ -318,6 +322,20 @@ def build_dashboard(wb, calc, pos: dict, report_month: date | None) -> None:
         ("Settings: priorities not in order of target weeks (shortest first)",
          f'rule_ni*SUMPRODUCT((Settings!F{PRIO_FIRST + 1}:F{PRIO_FIRST + PRIO_ROWS - 1}<>"")'
          f'*(Settings!F{PRIO_FIRST + 1}:F{PRIO_FIRST + PRIO_ROWS - 1}<Settings!F{PRIO_FIRST}:F{PRIO_FIRST + PRIO_ROWS - 2}))'),
+        ("Registered or triaged before the referral date",
+         'SUMPRODUCT(ISNUMBER(ref_date)*((ISNUMBER(ref_registered)*(ref_registered<ref_date)+ISNUMBER(ref_triaged)*(ref_triaged<ref_date))>0))'),
+        ("Patient told before the referral or its triage",
+         'SUMPRODUCT(ISNUMBER(ref_told)*((ISNUMBER(ref_date)*(ref_told<ref_date)+ISNUMBER(ref_triaged)*(ref_told<ref_triaged))>0))'),
+        ("Review Due By earlier than the day it was set", 'SUMPRODUCT(ISNUMBER(appt_review_due)*ISNUMBER(appt_set_on)*(appt_review_due<appt_set_on)*(appt_set_on<=TODAY()))'),
+        ("Triage, letter, update or list-check date in the future",
+         "+".join(f'COUNTIF({n},">"&TODAY())' for n in ("ref_registered", "ref_triaged", "ref_told", "ref_updated", "ref_checked", "dis_pt_letter", "dis_gp_letter"))),
+        ("List check result with no Last Checked date", 'COUNTIFS(ref_id,"?*",ref_check_result,"?*",ref_checked,"")'),
+        ("Referrals with no Referral ID (left out everywhere)", 'COUNTIFS(ref_id,"",ref_date,"<>")+COUNTIFS(ref_id,"",ref_date,"",ref_patient,"<>")'),
+        ("Review Due By typed on a visit still marked 'Booked' (not used)", 'COUNTIFS(appt_outcome,"Booked",appt_review_due,">0")'),
+        ("Action List: wrong or missing date, or an error, in a record", 'COUNTIF(ref_act_codes,"*K*")'),
+        ("Settings: a limit, start date or bank holiday that cannot be used", "act_bad"),
+        ("Settings: no bank holidays listed for this year",
+         'rule_act*(COUNTIFS(bank_holidays,">="&DATE(YEAR(TODAY()),1,1),bank_holidays,"<="&DATE(YEAR(TODAY()),12,31))=0)'),
     ]
     for i, (label, f) in enumerate(checks):
         rr = hr + i
@@ -360,18 +378,23 @@ def _tile(ws, r, c, k: dict) -> None:
     ws.row_dimensions[r + 2].height = 15
     ws.row_dimensions[r + 3].height = 18
 
-    lab = ws.cell(r, c, f'=IF(rule_ni=1,"{k["clock_name"]}","{k["name"]}")' if k.get("clock_name") else k["name"])
+    # a name such as "Triaged in {triage_days|working day}" follows the limit in Settings: "Triaged in 3 working days"
+    live = re.sub(r"\{(\w+)\|([^}]+)\}", r'"&lim_\1&" \2"&IF(lim_\1=1,"","s")&"', k["live_name"]) if k.get("live_name") else None
+    lab = ws.cell(r, c, f'=IF(rule_ni=1,"{k["clock_name"]}","{k["name"]}")' if k.get("clock_name") else f'=IF(ISNUMBER({v}),"{live}","{k["name"]}")' if live else k["name"])
     lab.font, lab.alignment = S.font(9, True, S.INK_2), S.align(indent=1, v="bottom")
     val = ws.cell(r + 1, c, f'=IF(ISNUMBER({v}),{v},"–")')
     val.font, val.alignment = S.font(22, True, S.INK), S.align(indent=1)
     val.number_format = S.NUM_FORMATS[unit]
-    last = f'IF(ISNUMBER({p}),TEXT({p},"{fmt}"),"no data")'
+    today = metric in M.TODAY_ONLY                            # no month before to compare with
+    none = "► Shows today" if today else "► No data last month"
+    when = "Today  ·  " if today else "Last month "
+    last = '"no target"' if today else f'IF(ISNUMBER({p}),TEXT({p},"{fmt}"),"no data")'
     sub = ws.cell(r + 2, c,
-                  f'=IF({dir_}="info","Last month "&{last},"Target "&IF({dir_}="lower","≤ ","≥ ")'
-                  f'&TEXT({tgt},"{fmt}")&"  ·  Last month "&{last})')
+                  f'=IF({dir_}="info","{when}"&{last},"{when if today else ""}Target "&IF({dir_}="lower","≤ ","≥ ")'
+                  f'&TEXT({tgt},"{fmt}")' + ("" if today else f'&"  ·  Last month "&{last}') + ")")
     sub.font, sub.alignment = S.font(8, color=S.MUTED), S.align(indent=1)
     status = ws.cell(r + 3, c,
-                     f'=IF(NOT(ISNUMBER({v})),"– No data",IF({dir_}="info",IF(NOT(ISNUMBER({p})),"► No data last month",IF({v}={p},"► No change on last month",IF({v}>{p},"▲ ","▼ ")&TEXT(ABS({v}-{p}),"{fmt}")&" on last month")),'
+                     f'=IF(NOT(ISNUMBER({v})),"– No data",IF({dir_}="info",IF(NOT(ISNUMBER({p})),"{none}",IF({v}={p},"► No change on last month",IF({v}>{p},"▲ ","▼ ")&TEXT(ABS({v}-{p}),"{fmt}")&" on last month")),'
                      f'IF(IF({dir_}="lower",{v}<={tgt},{v}>={tgt}),"✔ On target",'
                      f'IF(IF({dir_}="lower",{v}<={tgt}+{amb},{v}>={tgt}-{amb}),"● Watch","✖ Off target"))))')
     status.font, status.alignment = S.font(9, True, S.INK_2), S.align(indent=1)

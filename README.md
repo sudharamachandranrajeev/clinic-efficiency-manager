@@ -26,7 +26,7 @@
 </p>
 
 It tracks **referrals, the waiting list, appointments, cancellations, DNAs, discharges and staff availability**, and
-turns them into a **dashboard of 24 efficiency KPIs** with red / amber / green status and 14 trend charts. Everything
+turns them into a **dashboard of 36 efficiency KPIs** with red / amber / green status and 14 trend charts. Everything
 runs inside Excel with ordinary formulas: **no macros, no add-ins, no internet connection**. That means it works on
 locked-down healthcare PCs.
 
@@ -35,11 +35,12 @@ locked-down healthcare PCs.
 
 ## Key Features
 
-* **30 KPIs, red / amber / green** – access and waiting, Northern Ireland waits, flow and demand, appointments, workforce and outcomes, each against an editable target.
+* **36 KPIs, red / amber / green** – access and waiting, Northern Ireland waits, flow and demand, appointments, workforce and outcomes, reviews and referral timers, each against an editable target.
 * **14 trend charts** – 12 months of waiting list, demand vs activity, waiting times, DNAs and cancellations, staff hours and more.
 * **Report-month and clinic / locality filters** – pick a month and a clinic and every tile and chart updates.
 * **Northern Ireland waiting rules** – the waiting clock moves when a patient cancels or misses a first visit, as the access protocol sets out. The wait from the original referral stays visible. One setting turns it off.
 * **Book Next** – a booking queue of unbooked patients: highest priority first, then longest wait, with *Overdue* and *Due within 2 weeks* flags.
+* **Action List** – patients who need something done today, most serious first: overdue reviews, no next step, late triage or letters, missing updates and list checks. One setting turns it off.
 * **Trackers that calculate themselves** – status, wait clock, target date, breach flag and wait band are worked out on the Referrals sheet.
 * **Lost capacity made visible** – DNAs, late cancellations and unfilled slots are counted, with their reasons.
 * **Real staffing** – weekly contracted hours, leave, sickness, training, admin/travel and clinics cancelled.
@@ -54,13 +55,14 @@ locked-down healthcare PCs.
 | Sheet | Purpose |
 |---|---|
 | **Home** | Quick-start steps, navigation, colour key, headline numbers |
-| **Dashboard** | Report-month and clinic selectors, 30 KPI tiles with RAG status, 14 charts, clinician activity, data-quality checks |
+| **Dashboard** | Report-month and clinic selectors, 36 KPI tiles with RAG status, 14 charts, clinician activity, data-quality checks |
 | **Book Next** | Booking queue of unbooked patients: highest priority first, then longest wait, with *Overdue* and *Due within 2 weeks* flags |
+| **Action List** | One line per patient who needs something done, with counts for each kind of problem and filters for clinic and problem |
 | **Referrals** | Referral tracker. Status, current clock date and why it moved, target date, breach flag and wait band are calculated automatically |
 | **Appointments** | Appointment tracker: outcome (Attended / DNA / Cancelled), reasons, notice given, slots refilled or lost |
 | **Discharges** | Discharge tracker: reason, clinical outcome, episode length, contacts |
 | **Staffing** | Weekly staff tracker: contracted hours, leave, sickness, training, admin/travel, clinics cancelled |
-| **Settings** | Service name, Organisation, waiting rules, service type, KPI targets and RAG margins, priorities and target weeks, wait bands, team |
+| **Settings** | Service name, Organisation, waiting rules, service type, Action List limits, bank holidays, KPI targets and RAG margins, priorities and target weeks, wait bands, team |
 | **Lists** | Every drop-down list (clinics, categories, reasons, and more) |
 | **KPI Guide** | Definition, target and rationale for every KPI |
 | **Calc** | Transparent calculation engine: every monthly figure behind the dashboard |
@@ -83,6 +85,9 @@ locked-down healthcare PCs.
 **Northern Ireland waits & missed visits:** missed new patients, missed reviews, waiting 9 weeks or less, 52+ weeks from referral,
 average wait from referral, patients with a moved clock.
 
+**Reviews, next steps & referral timers:** reviews overdue, longest overdue review, seen with no next step, 6 months+ with no update,
+triaged in 3 working days, patient told in 1 working day.
+
 Every target is editable on the **Settings** sheet. Definitions are in [docs/KPI_DEFINITIONS.md](docs/KPI_DEFINITIONS.md).
 
 </details>
@@ -90,6 +95,7 @@ Every target is editable on the **Settings** sheet. Definitions are in [docs/KPI
 ### How it improves efficiency
 
 * **Book in the right order.** *Book Next* always shows who should get the next slot, so long waiters aren't missed.
+* **Follow up everyone.** The *Action List* finds patients who are past their review date, have no next step recorded, or have a record that needs correcting.
 * **See lost capacity.** DNAs, late cancellations and unfilled slots are counted, with their reasons.
 * **Match capacity to demand.** Referrals vs new patients seen, the demand : activity ratio and clearance time show early when the list will grow.
 * **Plan around real staffing.** Availability, sickness and admin/travel time show how many clinical hours exist.

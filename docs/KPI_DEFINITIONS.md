@@ -61,3 +61,14 @@ A rate, ratio or average with nothing to measure shows **No data**. It is never 
 | **Review : New ratio** | Attended review appointments ÷ attended new appointments in the month. | ≤ 3 | Local choice: no published source found | A high ratio can mean patients are being held on caseload. Check discharge criteria. |
 | **Average episode length (weeks)** | Mean weeks from referral to discharge for discharges in the month. | ≤ 26 | Starting point: confirm locally | Long episodes tie up review capacity. |
 
+## Reviews, next steps & referral timers
+
+| KPI | Definition | Default target | Target basis | Why it matters |
+|---|---|---|---|---|
+| **Reviews overdue** | Patients past their Review Due By date today and not seen since. Overdue from the day after the date. Always shows today, whatever the report month. | ≤ 0 | NI access protocol, October 2026, 2.6.1 and 2.6.2 | Harm from a missed review can be permanent. The protocol says nobody should go past the date the clinician set. |
+| **Longest overdue (days)** | Days since the oldest Review Due By date that has passed. Always shows today. | ≤ 0 | NI access protocol, October 2026, 2.6.2 | A short list can still hide one patient who has been forgotten for months. |
+| **Seen, no next step** | Patients under treatment with no booked visit, no Review Due By date and no discharge. Always shows today. | ≤ 0 | NI access protocol, October 2026, 2.12.2 | These patients are on no other list, so nobody is looking for them. |
+| **6 months+ with no update** | Patients on the waiting list with no booked visit who have had no letter, text or call for six months (editable in Settings). Uses Referral Date, Patient Told On and Last Update Sent. Always shows today. | ≤ 0 | NI Ombudsman, March 2026, recommendation R3.2 | Patients who hear nothing worry, ring the service, or miss the visit when it comes. |
+| **Triaged in 3 working days** | Referrals received in the report month: triaged within the limit in Settings ÷ all that are triaged or past the limit. Referrals still inside the limit are left out. | ≥ 100% | NI access protocol, October 2026, 2.3.4 | Late triage delays urgent patients before anyone knows they are urgent. |
+| **Told in 1 working day** | Accepted referrals received in the report month: patient told within the limit in Settings ÷ all that are told or past the limit. | ≥ 100% | NI access protocol, October 2026, 2.3.5 | An early letter or text tells the patient they are on the list and who to contact. |
+

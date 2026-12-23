@@ -349,6 +349,81 @@
       "amber": 8,
       "definition": "Mean weeks from referral to discharge for discharges in the month.",
       "why": "Long episodes tie up review capacity."
+    },
+    {
+      "id": "reviews_overdue",
+      "name": "Reviews overdue",
+      "group": "Reviews, next steps & referral timers",
+      "unit": "count",
+      "direction": "lower",
+      "target": 0,
+      "amber": 0,
+      "target_basis": "NI access protocol, October 2026, 2.6.1 and 2.6.2",
+      "definition": "Patients past their Review Due By date today and not seen since. Overdue from the day after the date. Always shows today, whatever the report month.",
+      "why": "Harm from a missed review can be permanent. The protocol says nobody should go past the date the clinician set."
+    },
+    {
+      "id": "review_longest",
+      "name": "Longest overdue (days)",
+      "group": "Reviews, next steps & referral timers",
+      "unit": "count",
+      "direction": "lower",
+      "target": 0,
+      "amber": 0,
+      "target_basis": "NI access protocol, October 2026, 2.6.2",
+      "definition": "Days since the oldest Review Due By date that has passed. Always shows today.",
+      "why": "A short list can still hide one patient who has been forgotten for months."
+    },
+    {
+      "id": "no_next_step",
+      "name": "Seen, no next step",
+      "group": "Reviews, next steps & referral timers",
+      "unit": "count",
+      "direction": "lower",
+      "target": 0,
+      "amber": 0,
+      "target_basis": "NI access protocol, October 2026, 2.12.2",
+      "definition": "Patients under treatment with no booked visit, no Review Due By date and no discharge. Always shows today.",
+      "why": "These patients are on no other list, so nobody is looking for them."
+    },
+    {
+      "id": "no_update",
+      "name": "6 months+ with no update",
+      "live_name": "{update_months|month}+ with no update",
+      "group": "Reviews, next steps & referral timers",
+      "unit": "count",
+      "direction": "lower",
+      "target": 0,
+      "amber": 0,
+      "target_basis": "NI Ombudsman, March 2026, recommendation R3.2",
+      "definition": "Patients on the waiting list with no booked visit who have had no letter, text or call for six months (editable in Settings). Uses Referral Date, Patient Told On and Last Update Sent. Always shows today.",
+      "why": "Patients who hear nothing worry, ring the service, or miss the visit when it comes."
+    },
+    {
+      "id": "triage_on_time",
+      "name": "Triaged in 3 working days",
+      "live_name": "Triaged in {triage_days|working day}",
+      "group": "Reviews, next steps & referral timers",
+      "unit": "pct",
+      "direction": "higher",
+      "target": 1.0,
+      "amber": 0.1,
+      "target_basis": "NI access protocol, October 2026, 2.3.4",
+      "definition": "Referrals received in the report month: triaged within the limit in Settings ÷ all that are triaged or past the limit. Referrals still inside the limit are left out.",
+      "why": "Late triage delays urgent patients before anyone knows they are urgent."
+    },
+    {
+      "id": "told_on_time",
+      "name": "Told in 1 working day",
+      "live_name": "Told in {told_days|working day}",
+      "group": "Reviews, next steps & referral timers",
+      "unit": "pct",
+      "direction": "higher",
+      "target": 1.0,
+      "amber": 0.1,
+      "target_basis": "NI access protocol, October 2026, 2.3.5",
+      "definition": "Accepted referrals received in the report month: patient told within the limit in Settings ÷ all that are told or past the limit.",
+      "why": "An early letter or text tells the patient they are on the list and who to contact."
     }
   ]
 }

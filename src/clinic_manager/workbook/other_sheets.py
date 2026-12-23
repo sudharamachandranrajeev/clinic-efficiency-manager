@@ -59,6 +59,7 @@ def build_home(wb, demo: bool) -> None:
         ("6  Staffing", "Once a week, enter each team member's contracted hours and any leave, sickness, training and admin time."),
         ("7  Dashboard", "Pick the Report month and Clinic at the top. Every KPI and chart updates automatically."),
         ("8  Book Next", "Use the prioritised list to fill clinic slots. Start at the top."),
+        ("9  Action List", "Work down the patients who need something done: overdue reviews, no next step, late triage or letters, list checks."),
     ]
     for a, b in steps:
         a_ = ws.cell(r, 2, a)
@@ -73,6 +74,7 @@ def build_home(wb, demo: bool) -> None:
     sheets = [
         ("Dashboard", "KPI tiles with red / amber / green status, and 12-month trend charts."),
         ("Book Next", "Unbooked patients in booking order, with overdue and due-soon flags."),
+        ("Action List", "Patients who need something done, most serious first. Reviews, next steps, triage, letters, updates and list checks."),
         ("Referrals", "Referral tracker. The waiting list and wait times are calculated here."),
         ("Appointments", "Appointment tracker: attendance, DNAs, cancellations, slot use."),
         ("Discharges", "Discharge tracker: reasons, outcomes, episode length."),
@@ -265,6 +267,8 @@ def build_kpi_guide(wb) -> None:
         "As-at date = the last day of the report month, or today if the month is not over yet.",
         "The Clinic filter applies to referral, appointment and discharge measures. Workforce measures are always team-wide.",
         "No data = nothing to measure that month (for example, nobody was seen). It is not zero and it is not scored.",
+        "Tiles marked Today always show today's figure, whatever the report month. Their dates are overwritten as you work, so past months cannot be rebuilt.",
+        "Working days leave out weekends and the bank holidays listed in Settings. Triage and patient-told tiles cover referrals received in the report month and on or after 'Check referral timers from'.",
         "Late cancellations need a Date Cancelled. Without one the row shows Unknown and is not counted as late.",
         "Default targets are configurable starting points unless the target basis names a source. Confirm the targets that apply to your service with your organisation.",
     ]

@@ -5,7 +5,7 @@ The project grows in three stages. Every stage uses the same data model (`schema
 ## Stage 1: Excel workbook ✅ (v1.0)
 
 * Trackers for referrals, appointments, discharges and staffing
-* Dashboard with 30 KPIs, RAG status and 14 charts; prioritised booking queue
+* Dashboard with 36 KPIs, RAG status and 14 charts; prioritised booking queue; Action List of patients who need something done
 * Generated from the schema, tested end to end
 
 Near-term improvements (good first contributions):
