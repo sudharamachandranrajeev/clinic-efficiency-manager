@@ -84,7 +84,7 @@ def test_status_rule(books):
 def test_empty_month_shows_no_data_and_never_a_score(books):
     tiles = _tiles(books["before"])
     assert len(tiles) == len(load_kpis())
-    scored = [k["id"] for k in load_kpis() if k["direction"] != "info"]
+    scored = [k["id"] for k in load_kpis() if k["direction"] != "info" and k["id"] not in M.TODAY_ONLY]     # those show today, not the month
     assert {k: tiles[k][2] for k in scored} == {k: "– No data" for k in scored}
     assert {tiles[k][0] for k in scored} == {"–"}
 

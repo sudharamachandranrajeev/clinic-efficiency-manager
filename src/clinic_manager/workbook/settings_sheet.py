@@ -17,11 +17,12 @@ PRIO_FIRST, PRIO_ROWS = 7, 4
 BAND_FIRST = 15
 KPI_FIRST = 7
 SET_FIRST = 6
+HOL_FIRST, HOL_ROWS = 28, 90                 # bank holidays, under the general settings
 
 # Which lists live in the bottom block (priorities & staff have their own tables)
 LIST_ORDER = ["locations", "categories", "sources", "age_bands", "modes", "cancel_reasons",
               "discharge_reasons", "discharge_outcomes", "appt_types", "outcomes", "yes_no", "organisations",
-              "clock_reasons", "wait_rules", "service_types"]
+              "clock_reasons", "wait_rules", "service_types", "on_off", "triage_results", "check_results", "risk_levels"]
 
 
 def _section(ws, row, col, text, span=2):
@@ -67,6 +68,8 @@ def build_settings(wb, staff: list[dict], start_month: date) -> None:
         fmt = None
         if s["key"] == "start_month":
             val, fmt = start_month, "mmm yyyy"
+        elif s["key"] == "timers_from":
+            val, fmt = start_month, "dd/mm/yyyy"
         elif s["type"] == "date":
             val, fmt = date.fromisoformat(val), "dd/mm/yyyy"
         c = ws.cell(r, 3, val)
@@ -75,12 +78,36 @@ def build_settings(wb, staff: list[dict], start_month: date) -> None:
             dv = DataValidation(type="list", formula1=f"list_{s['list']}", allow_blank=s["list"] == "organisations")
             ws.add_data_validation(dv)
             dv.add(c.coordinate)
+        elif s.get("blank_ok"):                                # words here would break the Action List
+            number = s["type"] == "int"
+            dv = DataValidation(type="whole" if number else "date", operator="between", formula1="0" if number else "36526",
+                                formula2="366" if number else "73050", allow_blank=True, showErrorMessage=True, errorTitle=s["label"],
+                                error="Type a whole number from 0 to 366, or leave it blank to turn this check off." if number
+                                else "Type a date, or leave it blank to check every referral.")
+            ws.add_data_validation(dv)
+            dv.add(c.coordinate)
         if s.get("help"):
             ws.cell(r, 2).font = S.font(10)
             from openpyxl.comments import Comment
             ws.cell(r, 2).comment = Comment(s["help"], "Clinic Manager")
         S.add_name(wb, f"set_{s['key']}", f"Settings!$C${r}")
         r += 1
+
+    # ---- bank holidays (used to count working days) ----
+    assert r < HOL_FIRST - 3, "the general settings have grown into the bank holiday table"
+    _section(ws, HOL_FIRST - 3, 2, "Bank holidays (left out when counting working days)")
+    ws.cell(HOL_FIRST - 2, 2, "Northern Ireland dates from gov.uk/bank-holidays. Add your own closed days in the empty rows.").font = S.font(8, italic=True, color=S.MUTED)
+    _hdr(ws, HOL_FIRST - 1, 2, "Holiday")
+    _hdr(ws, HOL_FIRST - 1, 3, "Date")
+    for i in range(HOL_ROWS):
+        h = schema["holidays"][i] if i < len(schema["holidays"]) else None
+        _input(ws.cell(HOL_FIRST + i, 2, h["name"] if h else None))
+        _input(ws.cell(HOL_FIRST + i, 3, date.fromisoformat(h["date"]) if h else None), "ddd dd/mm/yyyy")
+    dv = DataValidation(type="date", operator="between", formula1="36526", formula2="73050", allow_blank=True, showErrorMessage=True,
+                        errorTitle="Bank holidays", error="Type a date, for example 25/12/2030.")
+    ws.add_data_validation(dv)
+    dv.add(f"C{HOL_FIRST}:C{HOL_FIRST + HOL_ROWS - 1}")
+    S.add_name(wb, "bank_holidays", f"Settings!$C${HOL_FIRST}:$C${HOL_FIRST + HOL_ROWS - 1}")
 
     # ---- priorities ----
     _section(ws, 5, 5, "Priorities & wait targets")
@@ -184,7 +211,8 @@ def apply_config(wb, config: dict) -> None:
     """Write a team's own Settings and Lists over the defaults. Every part is optional:
 
     settings {key: value}, priorities [(name, weeks)], bands [(label, from weeks)],
-    kpis {KPI id: (better when, target, watch margin)}, lists {key: [values]} (editable lists only).
+    kpis {KPI id: (better when, target, watch margin)}, lists {key: [values]} (editable lists only),
+    holidays [(name, date)]. A setting given as None is left blank.
     """
     schema = load_schema()
     ws = wb["Settings"]
@@ -197,6 +225,10 @@ def apply_config(wb, config: dict) -> None:
                 pair = config[key][i] if i < len(config[key]) else (None, None)
                 for j, v in enumerate(pair):
                     S.put_value(ws.cell(first + i, 5 + j), v)
+    if config.get("holidays") is not None:
+        for i in range(HOL_ROWS):
+            for j, v in enumerate(config["holidays"][i] if i < len(config["holidays"]) else (None, None)):
+                S.put_value(ws.cell(HOL_FIRST + i, 2 + j), v)
     for i, k in enumerate(load_kpis()):
         if k["id"] in config.get("kpis", {}):
             for j, v in enumerate(config["kpis"][k["id"]]):

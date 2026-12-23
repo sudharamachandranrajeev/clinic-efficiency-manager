@@ -2,15 +2,17 @@
 
 data/workbook_before_ni_rules.xlsx was built by the version before the Northern Ireland rules (commit bf48bc7) from fictional
 data, then given its own settings: priorities out of order, an extra list item, changed targets, and a few bad or missing dates.
+
+data/workbook_before_action_list.xlsx was built by the version before the Action List (commit 304be8e) from fictional data.
 """
 import shutil
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 from openpyxl import load_workbook
 
 from clinic_manager.cli import main
-from clinic_manager.csv_io import read_config, read_workbook
+from clinic_manager.csv_io import read_config, read_workbook, write_csv
 from clinic_manager.schema import ROOT, load_kpis, load_schema
 from clinic_manager.verify import recalculate_many
 from clinic_manager.workbook import build_workbook
@@ -18,6 +20,7 @@ from clinic_manager.workbook import settings_sheet as SS
 from clinic_manager.workbook.data_sheets import HEADER_ROW
 
 OLD = ROOT / "tests" / "data" / "workbook_before_ni_rules.xlsx"
+BATCH2 = ROOT / "tests" / "data" / "workbook_before_action_list.xlsx"
 LO = (ROOT / "tools" / "libreoffice" / "program" / "soffice.exe").exists() or shutil.which("soffice") or shutil.which("libreoffice")
 
 
@@ -85,6 +88,79 @@ def test_upgrade_from_the_version_before(tmp_path, short_tables, capsys):
             assert {k: y[k] for k in x} == x
 
 
+def holidays(ws):
+    rows = [(ws.cell(SS.HOL_FIRST + i, 2).value, ws.cell(SS.HOL_FIRST + i, 3).value) for i in range(SS.HOL_ROWS)]
+    return [x for x in rows if x != (None, None)]
+
+
+def test_upgrade_adds_the_action_list(tmp_path, short_tables, capsys):
+    """Old records must not flood the list: the referral timers start on the day of the upgrade."""
+    assert main(["upgrade", str(BATCH2), str(tmp_path / "new.xlsx")]) == 0
+    out, s = capsys.readouterr().out, load_workbook(tmp_path / "new.xlsx")["Settings"]
+    assert setting(s, "Check referral timers from").value.date() == date.today()
+    assert setting(s, "Action List checks").value == "On" and setting(s, "Triage within (working days)").value == 3
+    assert setting(s, "Late cancellation threshold (days' notice)").value == 3
+    assert len(holidays(s)) == len(load_schema()["holidays"])
+    assert "received from today" in out and "Bank holidays were added" in out and "now on" not in out
+    before, after = read_workbook(BATCH2), read_workbook(tmp_path / "new.xlsx")
+    assert before[1] == after[1]
+    for name, rows in before[0].items():
+        assert len(rows) == len(after[0][name]) > 0 and all({k: y[k] for k in x} == x for x, y in zip(rows, after[0][name]))
+
+
+def test_upgrade_keeps_action_list_choices(tmp_path, short_tables, capsys):
+    """Off, blank limits, the start date, the team's own closed days and every new column."""
+    day = datetime(2026, 3, 2)
+    config = {"settings": {"action_on": "Off", "timers_from": None, "triage_days": None, "check_weeks": 8, "reg_days": 0},
+              "holidays": [("Christmas Day", datetime(2026, 12, 25)), ("Our closed day", datetime(2026, 8, 3))]}
+    records = {"Referrals": [{"id": "R1", "date": day, "registered": day, "triaged": day, "triage_result": "Accept", "told": day, "updated": day,
+                              "checked": day, "check_result": "Could not reach"}],
+               "Appointments": [{"id": "A1", "ref": "R1", "date": day, "outcome": "Attended", "review_due": datetime(2026, 5, 1), "review_risk": "High"}],
+               "Discharges": [{"ref": "R1", "date": day, "list_check": "Yes", "pt_letter": day, "gp_letter": day}]}
+    old = build_workbook(tmp_path / "old.xlsx", records, config=config)
+    assert main(["upgrade", str(old), str(tmp_path / "new.xlsx")]) == 0
+    s = load_workbook(tmp_path / "new.xlsx")["Settings"]
+    got = [setting(s, x).value for x in ("Action List checks", "Check referral timers from", "Triage within (working days)", "Check each waiting patient every (weeks)",
+                                         "Register referral within (working days)")]
+    assert got == ["Off", None, None, 8, 0] and holidays(s) == config["holidays"]
+    tables, _ = read_workbook(tmp_path / "new.xlsx")
+    for name, rows in records.items():
+        assert {k: tables[name][0][k] for k in rows[0]} == rows[0]
+    assert "not in the old file" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("row,count", [(15, 3), (28, 1), (60, 2)])
+def test_upgrade_copes_with_rows_inserted_in_settings(tmp_path, short_tables, capsys, row, count):
+    team = [{"name": f"S{i}", "role": "r", "band": "5", "wte": 1} for i in range(30)]
+    old = build_workbook(tmp_path / "old.xlsx", {}, staff=team, config={"settings": {"triage_days": None, "check_weeks": 8, "timers_from": datetime(2026, 2, 2)}})
+    wb = load_workbook(old)
+    s, n = wb["Settings"], len(holidays(wb["Settings"]))
+    own = [("Own", datetime(2031, 1, 1) + timedelta(days=i)) for i in range(SS.HOL_ROWS - n)]
+    for i, (name, day) in enumerate(own + [("Extra one", datetime(2032, 1, 5)), ("Extra two", datetime(2032, 1, 6))]):     # the last two sit under the table
+        s.cell(SS.HOL_FIRST + n + i, 2, name)
+        s.cell(SS.HOL_FIRST + n + i, 3, day)
+    s.cell(SS.STAFF_FIRST + SS.STAFF_ROWS + 2, 8, "Bank staff: ask the office")     # a note, not a person
+    s.insert_rows(row, count)
+    wb.save(old)
+    assert main(["upgrade", str(old), str(tmp_path / "new.xlsx")]) == 0
+    out, new = capsys.readouterr().out, load_workbook(tmp_path / "new.xlsx")["Settings"]
+    got = [setting(new, x).value for x in ("Triage within (working days)", "Check each waiting patient every (weeks)", "Check referral timers from")]
+    assert got == [None, 8, datetime(2026, 2, 2)] and holidays(new)[n:] == own
+    assert [p["name"] for p in read_workbook(tmp_path / "new.xlsx")[1]] == [p["name"] for p in team]
+    assert "room for 90 bank holidays. NOT copied: Extra one 05/01/2032, Extra two 06/01/2032" in out
+    assert "NOT copied: Bank staff: ask the office" in out
+
+
+@pytest.mark.parametrize("typed", [False, True])
+def test_csv_import_starts_the_timers_today_when_there_are_no_dates(tmp_path, short_tables, capsys, typed):
+    day = date(2026, 3, 2)
+    write_csv({"Referrals": [{"id": "R1", "date": day, "triaged": day if typed else ""}]}, tmp_path / "in")
+    assert main(["build", "--from-csv", str(tmp_path / "in"), "--out", str(tmp_path / "x.xlsx")]) == 0
+    first = setting(load_workbook(tmp_path / "x.xlsx")["Settings"], "Check referral timers from").value
+    assert ("received from today" in capsys.readouterr().out) is not typed
+    assert (first.date() == date.today()) is not typed
+
+
 def grid(wb, sheet):
     def tidy(v):
         return "" if v is None else round(v, 7) if isinstance(v, float) else v
@@ -98,19 +174,22 @@ def by_header(rows, marker, n=None):
 
 
 @pytest.mark.skipif(not LO, reason="LibreOffice not installed")
-def test_referral_date_only_matches_the_version_before(tmp_path, short_tables):
+@pytest.mark.parametrize("before,action_on", [(OLD, "On"), (BATCH2, "On"), (BATCH2, "Off")])
+def test_figures_match_the_version_before(tmp_path, short_tables, before, action_on):
     """Same data and settings, both files recalculated: every figure the old version had must be the same."""
-    (tables, staff), (config, _) = read_workbook(OLD), read_config(OLD)
-    config["settings"]["wait_rules"] = "Referral date only"
+    (tables, staff), (config, _) = read_workbook(before), read_config(before)
+    config["settings"]["action_on"] = action_on
+    if before == OLD:
+        config["settings"]["wait_rules"] = "Referral date only"
     new = build_workbook(tmp_path / "new.xlsx", tables, staff=staff, config=config, report_month=datetime(2026, 6, 1))
-    a, b = (load_workbook(p, data_only=True) for p in recalculate_many([OLD, new], tmp_path / "out"))
+    a, b = (load_workbook(p, data_only=True) for p in recalculate_many([before, new], tmp_path / "out"))
     compared = 0
     for sheet, marker in (("Referrals", "Referral ID"), ("Appointments", "Appt ID"), ("Discharges", "Referral ID"),
                           ("Staffing", "Week Commencing"), ("Book Next", "Referral ID"), ("Calc", "Waiting past target")):
         n = 60 if sheet == "Book Next" else None                      # 60 rows, then a note
         x, y = by_header(grid(a, sheet), marker, n), by_header(grid(b, sheet), marker, n)
         if sheet == "Calc":
-            x, y = ({k: v[:14] for k, v in g.items()} for g in (x, y))
+            x, y = ({k: v[:14 if before == OLD else 12] for k, v in g.items()} for g in (x, y))
         for k in x:
             assert x[k] == y[k][:len(x[k])], (sheet, k)
             compared += len(x[k])
@@ -121,10 +200,13 @@ def test_referral_date_only_matches_the_version_before(tmp_path, short_tables):
 
     def tiles(g, name):                                               # value, sub-line, status
         return next([g[r + d][c] for d in (1, 2, 3)] for r, row in enumerate(g) for c, v in enumerate(row) if v == name)
-    added = {"dna_new_rate", "dna_review_rate", "pct_9wk", "wl_52_ref", "avg_wait_ref", "clock_moved"}
+    added = {k["id"] for k in load_kpis() if k["group"].startswith("Reviews, next steps")}
+    if before == OLD:
+        added |= {"dna_new_rate", "dna_review_rate", "pct_9wk", "wl_52_ref", "avg_wait_ref", "clock_moved"}
     for k in load_kpis():
         if k["id"] not in added:
-            assert tiles(da, k["name"]) == tiles(db, k["name"]), k["id"]
+            name = k["name"] if before == OLD else k.get("clock_name", k["name"])
+            assert tiles(da, name) == tiles(db, name), k["id"]
 
     def checks(g):
         return {r[13]: r[21] for r in g if len(r) > 21 and isinstance(r[13], str) and isinstance(r[21], (int, float))}

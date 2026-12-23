@@ -37,6 +37,9 @@ WL = 'ref_date,"<="&{A},ref_wait_end,">"&{A},ref_location,{C}'
 OFF = 'ref_off_from,">0",ref_off_from,"<="&{A},ref_off_to,">"&{A},ref_location,{C}'
 ON = '{K},">0",ref_location,{C}'   # on the list at the as-at date
 IN_M_APPT = "appt_month,{S},appt_location,{C}"
+IN_M_REF = 'ref_date,">="&{S},ref_date,"<="&{E},ref_location,{C}'
+LOC = "ref_location,{C}"
+ANY = 'ref_location,IF({C}="*","<>|",{C})'      # as LOC, but "All" also counts patients with no clinic typed
 
 # key, header, unit, formula
 METRICS: list[tuple[str, str, str, str]] = [
@@ -115,11 +118,27 @@ METRICS: list[tuple[str, str, str, str]] = [
     ("episode_wks", "Avg episode (wks)", "weeks", 'IFERROR(AVERAGEIFS(dis_episode_days,dis_month,{S},dis_location,{C})/7,"")'),
     ("avg_contacts", "Avg contacts per episode", "ratio", 'IFERROR(AVERAGEIFS(dis_contacts,dis_month,{S},dis_location,{C},dis_seen,"Yes"),"")'),
     ("target_pct_within", "Target: % within", "pct", "tgt_pct_within"),
+    # --- Action List: today only, because review and update dates are overwritten and past months cannot be rebuilt ---
+    ("reviews_overdue", "Reviews overdue (today)", "count",
+     f'IF(COUNTIFS(ref_review_due,">0",{ANY})=0,"",COUNTIFS(ref_act_codes,"*B*",{ANY}))'),
+    ("review_longest", "Longest overdue review (days, today)", "count",
+     f'IF({{m:reviews_overdue}}="","",IF({{m:reviews_overdue}}=0,0,TODAY()-MINIFS(ref_review_due,ref_act_codes,"*B*",{ANY})))'),
+    ("no_next_step", "Seen, no next step (today)", "count",
+     f'IF(OR(rule_act=0,COUNTIFS(ref_status,"Under Treatment",{ANY})+COUNTIFS(ref_last_seen,">0",{ANY})=0),"",COUNTIFS(ref_act_codes,"*C*",{ANY}))'),
+    ("no_update", "Waiting 6 months+, no update (today)", "count",
+     f'IF(OR(rule_act=0,lim_update_months="",COUNTIFS(ref_status,"Waiting",{ANY})+COUNTIFS(ref_status,"Booked",{ANY})=0),"",COUNTIFS(ref_act_codes,"*I*",{ANY}))'),
+    # --- referral timers, by the month the referral was received ---
+    ("triage_n", "Referrals due triage", "count", f'COUNTIFS({IN_M_REF},ref_triage_ok,"Yes")+COUNTIFS({IN_M_REF},ref_triage_ok,"No")'),
+    ("triage_on_time", "Triaged on time", "pct", f'IF({{m:triage_n}}=0,"",COUNTIFS({IN_M_REF},ref_triage_ok,"Yes")/{{m:triage_n}})'),
+    ("told_n", "Patients due to be told", "count", f'COUNTIFS({IN_M_REF},ref_told_ok,"Yes")+COUNTIFS({IN_M_REF},ref_told_ok,"No")'),
+    ("told_on_time", "Patient told on time", "pct", f'IF({{m:told_n}}=0,"",COUNTIFS({IN_M_REF},ref_told_ok,"Yes")/{{m:told_n}})'),
 ]
 
 FIRST_METRIC_COL = 5  # E
 CLOCK_COLS = {LAST: ("ref_clock_asat", "ref_target_asat"), PREV: ("ref_clock_prev", "ref_target_prev")}
 CLOCK_ONLY = {m[0] for m in METRICS if "{K}" in m[3]} | {"pct_within_clock", "pct_9wk"}  # blank before the last two months
+
+TODAY_ONLY = {"reviews_overdue", "review_longest", "no_next_step", "no_update"}                 # report-month row only: always today
 
 
 def metric_col(key: str) -> int:
@@ -156,7 +175,7 @@ def build_calc(wb, staff_count: int) -> dict:
     ws["J4"], ws["L4"] = "Clinic criterion", '=IF(OR(sel_loc="All",sel_loc=""),"*",sel_loc)'
     ws["C4"].number_format = "mmm yyyy"
     ws["H4"].number_format = "dd/mm/yyyy"
-    for a in ("A4", "E4", "J4", "N4", "Q4"):
+    for a in ("A4", "E4", "J4", "N4", "Q4", "T4"):
         ws[a].font = S.font(9, True, S.INK_2)
     S.add_name(wb, "sel_crit", f"{SHEET}!$L$4")
     S.add_name(wb, "calc_asat", f"{SHEET}!$H$4")
@@ -166,6 +185,8 @@ def build_calc(wb, staff_count: int) -> dict:
     ws["Q4"], ws["S4"] = "Therapy rules on", '=IF(AND(P4=1,set_service_type="Therapy (AHP)"),1,0)'
     S.add_name(wb, "rule_ni", f"{SHEET}!$P$4")
     S.add_name(wb, "rule_therapy", f"{SHEET}!$S$4")
+    ws["T4"], ws["V4"] = "Action List on", '=IF(set_action_on="Off",0,1)'
+    S.add_name(wb, "rule_act", f"{SHEET}!$V$4")
 
     # ---- monthly metric table ----
     heads = ["Month start", "Month end", "As at", "Label"] + [m[1] for m in METRICS]
@@ -183,7 +204,7 @@ def build_calc(wb, staff_count: int) -> dict:
         ws.cell(r, 3, f"=MIN(B{r},TODAY())").number_format = "dd/mm/yyyy"
         ws.cell(r, 4, f'=TEXT(A{r},"mmm yy")')
         for i, (key, _, unit, tpl) in enumerate(METRICS):
-            c = ws.cell(r, FIRST_METRIC_COL + i, None if key in CLOCK_ONLY and r not in CLOCK_COLS else _resolve(tpl, r))
+            c = ws.cell(r, FIRST_METRIC_COL + i, None if key in CLOCK_ONLY and r not in CLOCK_COLS or key in TODAY_ONLY and r != LAST else _resolve(tpl, r))
             c.number_format = S.NUM_FORMATS[unit]
             c.font = S.font(9)
         for cc in range(1, last_col + 1):

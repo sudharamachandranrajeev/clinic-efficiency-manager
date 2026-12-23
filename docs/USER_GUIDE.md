@@ -13,6 +13,9 @@ This guide is for team leads, administrators and clinicians using the workbook d
    * *Late cancellation threshold*: a cancellation with less notice than this counts as *late* (default 2 days). A cancellation with no *Date Cancelled* shows *Unknown* and is not counted as late.
    * *Waiting rules*: **Northern Ireland** (default) or **Referral date only**. See [section 4](#4-waiting-clock-northern-ireland-rules).
    * *Service type*: **Outpatient** (default) or **Therapy (AHP)**. In Therapy the clock stops when treatment starts, not at the first visit.
+   * *Action List checks*: **On** (default) or **Off**. The limits under it can all be changed. A blank limit turns that check off. See [section 5](#5-action-list).
+   * *Check referral timers from*: referrals received before this date are not checked for registration, triage and patient-told limits.
+   * *Bank holidays*: Northern Ireland dates for 2024 to 2029. Add your own closed days, and new years when they are published.
    * *Priorities & wait targets*: target weeks for each priority, **highest priority first**. Red flag (2 weeks) comes from the Northern Ireland access protocol. Urgent and Routine are a local choice.
    * *Team*: every clinician and support worker. These names feed the Clinician and Staff drop-downs.
    * *KPI targets*: review each target and *watch margin* with your service lead. Targets marked *Local choice* have no published source.
@@ -24,13 +27,18 @@ This guide is for team leads, administrators and clinicians using the workbook d
 | When | Where | What |
 |---|---|---|
 | Referral received | **Referrals** | Referral ID, pseudonymised Patient Ref, referral date, source, category, priority, clinic, age band |
+| Referral registered, triaged, patient told | **Referrals** | **Registered On**, **Triaged On**, **Triage Result**, **Patient Told On** |
 | Appointment booked | **Appointments** | Appt ID, Referral ID, date, clinic, clinician, New/Review, contact mode, slot minutes, Outcome = **Booked** |
 | After the appointment | **Appointments** | Change Outcome to Attended / DNA / Cancelled by Patient / Cancelled by Service. For cancellations, add the reason, date cancelled and whether the slot was refilled |
+| Patient needs a review | **Appointments** | On the visit just finished: **Review Due By** and, if the clinician gives one, **Review Risk** |
+| Update sent to a waiting patient | **Referrals** | **Last Update Sent** (type over the old date) |
+| List check done | **Referrals** | **Last Checked** and **Check Result** (type over the old ones) |
 | Patient cancels a first visit | **Appointments** | Always fill in **Date Cancelled** (the day they told you). Without it the waiting clock cannot move |
 | Refused offer or red flag upgrade | **Referrals** | **Clock Date Set By Hand** and **Reason For Hand-Set Clock** (see section 4) |
 | Discharged after a missed visit, then accepted back | **Referrals** | **Accepted Back On** (see section 4) |
 | Treatment starts (Therapy only) | **Referrals** | **Treatment Started** |
 | Discharge or removal | **Discharges** | Referral ID, date, reason, clinical outcome, discharged by |
+| Removed after a list check | **Discharges** | **Removed After List Check?** = Yes, then the dates both letters were sent |
 | Every Monday | **Staffing** | One row per team member for the previous week: contracted hours, leave, sickness, training, other absence, admin/travel, clinics cancelled |
 
 Tips:
@@ -86,7 +94,44 @@ Good to know:
 
 The rules come from the [Integrated Elective Access Protocol, October 2026](https://www.health-ni.gov.uk/sites/default/files/2026-11/Integrated%20Elective%20Access%20Protocol%20-%20October%202026.pdf). Section numbers are in [DATA_MODEL.md](DATA_MODEL.md). If this guide and the protocol differ, the protocol is right.
 
-## 5. Reading the Dashboard
+## 5. Action List
+
+*Action List* shows one line per patient who needs something done, as of today. Work from the top. If a patient has several problems, you see the most serious one and how many others there are.
+
+| Order | Problem | What to do | It clears when you type |
+|---|---|---|---|
+| 1 | Red flag referral not triaged after 1 working day | Triage now | Triaged On |
+| 2 | Review past its date. High risk first, then the longest overdue | See the patient | The visit, with Outcome = Attended |
+| 3 | Seen, but no booking, review date or discharge | Decide the next step | Any one of the three |
+| 4 | Visit date has passed, still *Booked* | Record the outcome | The Outcome |
+| 5 | Triage result is not *Accept*, or the list check says *No longer needed*, but still open | Close the referral | A Discharges row |
+| 6 | Triage, registration or patient letter is late | The step that is late | That date |
+| 7 | Review due within 6 weeks, not booked | Book the review | The booking |
+| 8 | Removed after a list check, a letter is missing | Send the letters | Both letter dates |
+| 9 | Waiting 6 months or more with no update for 6 months | Send an update | Last Update Sent |
+| 10 | Not checked for 4 weeks | Check the record | Last Checked |
+| 11 | Wrong or missing date, or an error | Correct the record | The corrected cell |
+
+Good to know:
+* **Problem 11** means the workbook cannot judge the record: the Referral Date is missing, in the future or not a real date, the Discharge Date is in the future, the patient was seen or booked after being discharged, *Accepted Back On* does not fit the discharge, a visit is marked Attended in the future, a visit is booked more than 2 years ahead, a review is due more than 5 years ahead, a review date or risk was typed on a visit with no usable date (for example a cancelled visit with no *Date Cancelled*), or a cell holds an error such as `#N/A`. Look at these early, because they can hide a more serious problem. The line above the list says how many there are. To see them, pick this problem in the filter.
+* **Expect a long list at first.** Patients who have been seen but have no next step were not shown anywhere before. This is a one-off tidy-up.
+* A review is overdue from the day **after** Review Due By. It stays overdue until the patient is seen, even if a visit is booked. *Next booking* shows the earliest visit booked from today on.
+* The date on the **latest** visit counts. For a cancelled visit, the day it was cancelled is what counts, so fill in *Date Cancelled*. If the patient is seen again and no new date is typed, the old date no longer counts and they move to *Decide the next step*.
+* A missed or cancelled review keeps its date. If the clinician sets a new one, type it on the missed visit's row.
+* **Review Risk** is always the clinician's decision. The workbook never works it out, never closes a referral and never sends a letter.
+* Working days leave out weekends and the bank holidays in Settings.
+* Type the review date on the visit that has happened. A date typed on a visit still marked *Booked* is not used, and the dashboard's data checks count it.
+* Limits must be numbers. If a limit holds words, or is below 0 or over 366, the standard limit is used. A bank holiday that is not a date is left out. Both show a warning at the top of the sheet. To turn a check off, leave its limit blank.
+* Therapy: a patient who was assessed but has not started treatment still needs a next step, so they are listed too.
+* With *Waiting rules* set to *Referral date only*, *Accepted Back On* is ignored, so those patients count as discharged and leave this list too. If they are booked or seen again, they show as problem 11.
+* A registration, triage, letter, update or list-check date before the referral, or in the future, is ignored. The dashboard's data checks count these.
+* Someone with a visit booked is not asked for an update. A list check can be a look at the record; it does not have to be a call.
+* The list shows 100 patients and says how many more there are. The counts at the top cover everyone.
+* A patient with no clinic typed shows only when the clinic filter is *All*. The line above the list says how many there are.
+* A referral with no Referral ID is left out everywhere. The dashboard's data checks count these.
+* The limits come from the access protocol (2.3.1, 2.3.4, 2.3.5, 2.6.3 and 1.8.3). The six-month update is a [NI Ombudsman recommendation](https://www.nipso.org.uk/sites/default/files/2026-03/NIPSO%20Healthcare%20Waiting%20List%20Communications%20Follow%20Up%20Report%20March%202026_0.pdf). The 4-week check and the 1-day red flag limit are our reading, because the protocol gives no exact figure.
+
+## 6. Reading the Dashboard
 
 * Pick the **Report month** and **Clinic / locality** in the yellow boxes at the top right.
 * The **Key points** line summarises the month in one sentence.
@@ -95,13 +140,14 @@ The rules come from the [Integrated Elective Access Protocol, October 2026](http
   * **No data** means there was nothing to measure that month. It is not zero and it is not scored. Line charts in Excel draw no point for that month. LibreOffice draws it as zero, so trust the tile.
   * With Northern Ireland rules, tiles with **clock** in the name count from the current clock date.
   * Context-only measures show ▲/▼ change on last month instead.
+  * Tiles marked **Today** always show today, whatever report month you pick. Their dates are typed over as you work, so past months cannot be rebuilt.
   * Hover over a tile's title to see its definition.
 * **Charts** show the 12 months up to the report month. The "now" charts use the report month's as-at date.
 * **Data quality checks** at the bottom flag common recording gaps, such as past appointments still marked *Booked*.
 
 Workforce figures are always team-wide. The clinic filter applies to referrals, appointments and discharges.
 
-## 6. Common questions
+## 7. Common questions
 
 **Why is a patient still on the waiting list after being booked?**
 Waiting-list rules count everyone who has not yet been *seen*. The clock stops at the first **attended** appointment (Therapy: when treatment starts).
@@ -113,7 +159,7 @@ Add a Discharges row with the appropriate reason (e.g. *No longer requires servi
 Referrals hold 5,000 rows, Appointments 20,000, Discharges 5,000 and Staffing 3,000. For more, a developer can raise `capacity` in `schema/clinic_schema.json` and rebuild. The `clinic-manager upgrade` command carries your data, Settings and Lists across. It stops, and writes nothing, if a table has more records than the new file has room for.
 
 **I upgraded from an older version. What changed?**
-Your records, team, Settings and Lists are copied, and *Red flag* is added to your priorities. Book Next now follows the order of priorities in Settings, so the upgrade puts them in order of target weeks, shortest first. Northern Ireland rules are on, so some waiting figures will differ. *Referral date only* gives the old figures back. The old file is not changed, and the upgrade never writes over a file that already exists. Read the notes it prints: they list rows with no ID, typed formulas (copied as their saved values) and anything it could not copy.
+Your records, team, Settings and Lists are copied, and *Red flag* is added to your priorities. Book Next now follows the order of priorities in Settings, so the upgrade puts them in order of target weeks, shortest first. Northern Ireland rules are on, so some waiting figures will differ. *Referral date only* gives the old figures back. The old file is not changed, and the upgrade never writes over a file that already exists. Triage, registration and patient-told limits apply only to referrals received from the day you upgrade, so older ones do not flood the Action List. Read the notes it prints: they list rows with no ID, typed formulas (copied as their saved values) and anything it could not copy.
 
 **Can I add my own KPI?**
 Yes. See [CONTRIBUTING.md](../CONTRIBUTING.md) → *Adding a KPI*.

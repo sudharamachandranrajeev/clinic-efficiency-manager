@@ -14,7 +14,8 @@ from openpyxl import load_workbook
 
 from .schema import input_columns, load_kpis, load_schema
 from .workbook.data_sheets import FIRST_ROW, HEADER_ROW
-from .workbook.settings_sheet import (KPI_FIRST, LIST_HEADER_ROW, LIST_ORDER, LIST_ROWS, PRIO_ROWS, SET_FIRST)
+from .workbook.settings_sheet import (HOL_ROWS, KPI_FIRST, LIST_HEADER_ROW, LIST_ORDER, LIST_ROWS, PRIO_ROWS, SET_FIRST,
+                                      STAFF_FIRST, STAFF_ROWS)
 
 
 def _risky(text: str) -> bool:
@@ -138,9 +139,16 @@ def read_workbook(path: str | Path, notes: list[str] | None = None) -> tuple[dic
             notes.append(f"{name}: NOT copied, because this version has no such column: {_some(other[i] for i in sorted(not_copied))}.")
         tables[name] = out
     staff = []                                      # saved values: read_config reports any formula on this sheet
-    for name, role, band, wte in saved_wb["Settings"].iter_rows(min_row=7, max_row=36, min_col=8, max_col=11, values_only=True):
-        if name:
+    team = list(saved_wb["Settings"].iter_rows(min_row=1, max_row=200, min_col=8, max_col=11, values_only=True))
+    head = next((i for i, r in enumerate(team) if r[:2] == ("Name", "Role")), STAFF_FIRST - 2)     # rows may have been inserted above it
+    for i, (name, role, band, wte) in enumerate(team[head + 1:]):
+        if name and i >= STAFF_ROWS and not (role or band or wte):       # words under the table, not a person
+            if notes is not None:
+                notes.append(f"Settings: text under the team table was NOT copied: {name}")
+        elif name:
             staff.append({"name": name, "role": role or "", "band": str(band or ""), "wte": 1.0 if wte in (None, "") else wte})
+    if len(staff) > STAFF_ROWS and notes is not None:
+        notes.append(f"There is room for {STAFF_ROWS} people in the team. NOT copied: {_some(s['name'] for s in staff[STAFF_ROWS:])}.")
     for b in books:
         b.close()
     return tables, staff
@@ -168,24 +176,33 @@ def read_config(path: str | Path) -> tuple[dict, list[str]]:
                                  + ("Its saved value was copied: " + str(r[j]) if r[j] is not None else "It had no saved value, so check it") + ".")
         return raw
 
-    rows = [r + [None] * 20 for r in grid("Settings", 120, 20)]
-    rows += [[None] * 40] * (120 - len(rows))
+    rows = [r + [None] * 20 for r in grid("Settings", 200, 20)]
+    rows += [[None] * 40] * (200 - len(rows))
 
     def cell(r, c):
         return rows[r - 1][c - 1]
 
     config: dict = {"settings": {}, "kpis": {}, "lists": {}}
+    today, defaults = date.today(), []
     by_label = {cell(r, 2): cell(r, 3) for r in range(SET_FIRST, 40) if cell(r, 2)}
     for s in schema["settings"]:
         if s.get("locked"):
             continue
         if by_label.get(s["label"]) not in (None, ""):
             config["settings"][s["key"]] = by_label[s["label"]]
+        elif s.get("blank_ok") and s["label"] in by_label:            # blank is a choice here: the check is off
+            config["settings"][s["key"]] = None
+        elif s["key"] == "timers_from":                               # older records have no triage dates, so every one would look late
+            config["settings"]["timers_from"] = datetime(today.year, today.month, today.day)
+            notes.append(f"Registration, triage and patient-told limits are checked for referrals received from today ({today:%d/%m/%Y}). "
+                         f"To check older ones, change Settings > {s['label']}.")
         elif s["key"] == "wait_rules" and s["label"] in by_label:    # blank cell: that file was counting from the referral date only
             config["settings"]["wait_rules"] = "Referral date only"
             notes.append("Waiting rules was blank, which counts as 'Referral date only'. The new file says so.")
         else:
-            notes.append(f"Setting '{s['label']}' was not in the old file (or was blank). The new file uses: {s['value']}.")
+            defaults.append(f"{s['label']} = {s['value']}")
+    if defaults:
+        notes.append("These settings were not in the old file (or were blank), so the new file uses: " + "; ".join(defaults) + ".")
 
     def heading(text):
         return next((r for r in range(1, 60) if cell(r, 5) == text), None)
@@ -218,6 +235,16 @@ def read_config(path: str | Path) -> tuple[dict, list[str]]:
             config[key] = got
         else:
             notes.append(f"Your {name} could not be read. The new file uses the defaults.")
+
+    hol = next((r for r in range(SET_FIRST, 60) if (cell(r, 2), cell(r, 3)) == ("Holiday", "Date")), None)
+    if hol:
+        found = [(cell(r, 2), cell(r, 3)) for r in range(hol + 1, len(rows) + 1) if (cell(r, 2), cell(r, 3)) != (None, None)]
+        config["holidays"] = found[:HOL_ROWS]
+        if len(found) > HOL_ROWS:
+            left = [f"{n or ''} {v:%d/%m/%Y}" if isinstance(v, datetime) else f"{n or ''} {v or ''}" for n, v in found[HOL_ROWS:]]
+            notes.append(f"There is room for {HOL_ROWS} bank holidays. NOT copied: {_some(x.strip() for x in left)}.")
+    else:
+        notes.append("Bank holidays were added for Northern Ireland, to count working days. Check them in Settings.")
 
     head = rows[KPI_FIRST - 2]
     if all(h in head for h in ("KPI id", "Better when", "Target", "Watch margin")):

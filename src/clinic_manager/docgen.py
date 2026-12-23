@@ -73,7 +73,26 @@ def data_model_md() -> str:
                "| Discharged after a missed visit, accepted back within four weeks | The day they made contact | *Accepted Back On* | 2.7.1(d), 5.7.1(d) |\n"
                "| Clock kept by local agreement | The date entered. It overrides the automatic moves | By hand | Local |\n\n"
                "* **Outpatient** service: the clock stops at the first attended visit. **Therapy (AHP)** service: it stops when treatment starts (5.4.4).\n"
-               "* With *Waiting rules* = *Referral date only* the clock never moves and Service type has no effect.\n")
+               "* With *Waiting rules* = *Referral date only* the clock never moves and Service type has no effect.\n\n"
+               "## Action List rules\n\n"
+               "`act_codes` on Referrals holds one letter per problem, most serious first. `rule_act` is 1 or 0, from *Action List checks* in Settings. "
+               "Everything is worked out as of today. Working days leave out weekends and `hol_ok` (the usable dates in `bank_holidays`).\n\n"
+               "| Letter | Problem | Counts from | Source |\n|---|---|---|---|\n"
+               "| A | Red flag, no valid triage date after `lim_redflag_days` | The triage limit | 2.3.4 says daily; the limit is our reading |\n"
+               "| B | Past Review Due By and not seen since | Review Due By | 2.6.1, 2.6.2 |\n"
+               "| C | Seen or under treatment, no booking and no review date | Last attended visit | 2.12.2 |\n"
+               "| D | Booked visit in the past | The visit | Record keeping |\n"
+               "| E | Triage result not Accept, or check result No longer needed, still open | Triage or check date | 2.3.7 |\n"
+               "| F | Triage, registration or patient letter late (unseen patients) | The limit that passed | 2.3.1, 2.3.4, 2.3.5 |\n"
+               "| G | Review due within `lim_soon_weeks`, not booked | Review Due By | 2.6.3 |\n"
+               "| H | Removed after a list check, a letter date missing or not possible | The discharge | 1.8.3 |\n"
+               "| I | Waiting, no visit booked, no contact for `lim_update_months` | The day the update fell due | NI Ombudsman, March 2026, R3.2 |\n"
+               "| J | Waiting, not checked for `lim_check_weeks` | The day the check fell due | Local choice; 1.8.1 sets monthly data checks |\n"
+               "| K | Referral Date missing, not a date or in the future; Discharge Date in the future; seen or booked after the discharge; Accepted Back On not valid or before every discharge; an attended visit in the future; a visit booked over 2 years ahead; a review due over 5 years ahead; a review date or risk on a visit whose day cannot be worked out; an error in the row | No date | Record keeping |\n\n"
+               "* `lim_` names hold the limits really used: the Settings value, the standard value if Settings holds something that is not a number from 0 to 366, or blank (check off).\n"
+               "* Letters A and F apply only to referrals received on or after `lim_timers_from`.\n"
+               "* The review date comes from the row where it was set last (`set_on`: the visit, or the day it was cancelled), and stops counting once the patient is seen again.\n"
+               "* Dates before the referral or in the future are ignored.\n")
     return "".join(out)
 
 

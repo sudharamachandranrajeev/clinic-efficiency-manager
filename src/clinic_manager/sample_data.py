@@ -267,6 +267,7 @@ def generate(start: date = date(2024, 10, 7), today: date = date(2026, 9, 24), s
     ds.discharges.sort(key=lambda d: d["date"])
     ds.appointments.sort(key=lambda a: (a["date"], a["id"]))
     _add_clock_examples(ds, start, today, random.Random(seed + 1))
+    _add_action_examples(ds, today, random.Random(seed + 2))
     ds.report_month = date(today.year, today.month, 1) - timedelta(days=1)
     ds.report_month = ds.report_month.replace(day=1)
     return ds
@@ -306,6 +307,63 @@ def _add_clock_examples(ds: Dataset, start: date, today: date, rng: random.Rando
         elif (end - r["date"]).days > 42 and rng.random() < 0.01:
             set_clock(r, end - timedelta(days=10), "Upgraded to red flag")
             r["priority"] = "Red flag"
+
+
+def _add_action_examples(ds: Dataset, today: date, rng: random.Random) -> None:
+    """Fill in triage, letters, list checks and review dates, with a few left out so the Action List has work to show.
+
+    Uses its own random stream, so the rest of the data is unchanged.
+    """
+    holidays = {date.fromisoformat(h["date"]) for h in load_schema()["holidays"]}
+
+    def later(d: date, n: int):
+        """n working days later, or blank if that is still in the future."""
+        while n > 0:
+            d += timedelta(days=1)
+            n -= d.weekday() < 5 and d not in holidays
+        return d if d <= today else ""
+
+    visits, left = {}, {}
+    for a in ds.appointments:
+        a["review_due"] = a["review_risk"] = ""
+        visits.setdefault(a["ref"], []).append(a)
+    for x in ds.discharges:
+        checked = x["reason"] == "No longer requires service"
+        left.setdefault(x["ref"], x)
+        x["list_check"] = "Yes" if checked else "No"
+        x["pt_letter"] = later(x["date"], 1) if checked else ""
+        x["gp_letter"] = later(x["date"], 1) if checked and ((today - x["date"]).days > 60 or rng.random() < 0.7) else ""
+
+    for r in ds.referrals:
+        seen = [a for a in visits.get(r["id"], []) if a["outcome"] == "Attended"]
+        gone = left.get(r["id"])
+        waiting = not seen and not gone
+        r["registered"] = later(r["date"], rng.choices([0, 1, 3], weights=[60, 36, 4])[0])
+        r["triaged"] = later(r["date"], 1 if r["priority"] == "Red flag" else rng.choices([1, 2, 3, 5], weights=[30, 35, 25, 10])[0])
+        if waiting and rng.random() < 0.02:
+            r["triaged"] = ""
+        r["triage_result"] = r["told"] = ""
+        if r["triaged"]:
+            redirect = gone and not seen and gone["reason"] == "Referred to another service" or waiting and rng.random() < 0.01
+            r["triage_result"] = "Redirect" if redirect else "Accept"
+            if not redirect and not (waiting and rng.random() < 0.02):
+                r["told"] = later(r["triaged"], rng.choices([0, 1, 3], weights=[35, 53, 12])[0])
+        r["updated"] = r["checked"] = r["check_result"] = ""
+        if waiting:
+            days = (today - r["date"]).days
+            if days > 150 and rng.random() < 0.8:
+                r["updated"] = today - timedelta(days=rng.randint(5, 140))
+            if days > 7 and rng.random() < 0.85:
+                r["checked"] = today - timedelta(days=rng.randint(0, min(days, 27)))
+                r["check_result"] = rng.choices(["Still needed", "Could not reach", "No longer needed"], weights=[94, 5, 1])[0]
+        # the clinician's review date: on every attended visit that is followed by another, and on most latest visits
+        for a, nxt in zip(seen, seen[1:] + [None]):
+            if nxt:
+                a["review_due"] = max(a["date"] + timedelta(days=14), nxt["date"] + timedelta(days=rng.randint(-7, 14)))
+            elif not gone and rng.random() < 0.85:
+                a["review_due"] = a["date"] + timedelta(weeks=rng.randint(5, 12))
+            if a["review_due"]:
+                a["review_risk"] = "High" if rng.random() < 0.12 else "Normal"
 
 
 def _poisson(rng: random.Random, lam: float) -> int:

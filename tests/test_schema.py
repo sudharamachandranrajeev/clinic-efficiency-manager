@@ -13,7 +13,8 @@ def all_names():
     names |= {f"set_{x['key']}" for x in s["settings"]}
     names |= {f"list_{k}" for k in s["lists"]} | {f"lst_{k}" for k in s["lists"]}
     names |= {"prio_name", "prio_weeks", "band_min", "band_label", "staff_name", "staff_role", "list_staff", "list_priorities",
-              "sel_month", "sel_loc", "sel_crit", "calc_asat", "calc_prev", "rule_ni", "rule_therapy", "book_loc", "book_crit", "list_months", "list_loc_filter"}
+              "sel_month", "sel_loc", "sel_crit", "calc_asat", "calc_prev", "rule_ni", "rule_therapy", "book_loc", "book_crit", "rule_act", "act_loc", "act_crit", "act_sel", "act_bad", "hol_ok", "bank_holidays", "lim_timers_from", "list_months", "list_loc_filter"}
+    names |= {f"lim_{x['key']}" for x in s["settings"] if x.get("blank_ok")}
     for k in load_kpis():
         names |= {f"tgt_{k['id']}", f"amb_{k['id']}", f"dir_{k['id']}"}
     return names

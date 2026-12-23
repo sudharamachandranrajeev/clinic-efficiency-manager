@@ -50,7 +50,12 @@ def main(argv: list[str] | None = None) -> int:
         rm = date.fromisoformat(a.report_month + "-01") if a.report_month else None
         if a.from_csv:
             out = a.out or DIST / "Clinic_Efficiency_Manager_data.xlsx"
-            print("built", build_workbook(out, read_csv(a.from_csv), report_month=rm))
+            tables, config = read_csv(a.from_csv), None
+            if not any(r.get(k) for r in tables.get("Referrals", []) for k in ("registered", "triaged", "told")):
+                config = {"settings": {"timers_from": date.today()}}
+                print("Note: these records have no registration, triage or patient-told dates, so those limits are checked for referrals "
+                      "received from today. To change this: Settings > Check referral timers from.")
+            print("built", build_workbook(out, tables, report_month=rm, config=config))
             return 0
         print("built", build_workbook(DIST / "Clinic_Efficiency_Manager.xlsx", template_examples(), staff=TEMPLATE_STAFF,
                                       start_month=_fy_start()))
