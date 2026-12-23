@@ -2,6 +2,7 @@
 
 Source: Integrated Elective Access Protocol (NI), October 2026. Events are replayed in date order.
 """
+import math
 from datetime import date, timedelta
 
 KEPT = "Clock kept by agreement"
@@ -85,6 +86,15 @@ def journeys(tables, therapy=False, rules=True):
     return {r["id"]: Journey(r, appts.get(r["id"], []), gone.get(r["id"], []), therapy, rules) for r in tables["Referrals"]}
 
 
+def percentile(days, share):
+    """The wait (weeks) that this share of patients fall within, on a straight line between neighbours (Excel's PERCENTILE.INC)."""
+    if not days:
+        return None
+    s, at = sorted(days), share * (len(days) - 1)
+    low = math.floor(at)
+    return (s[low] + (at - low) * (s[min(low + 1, len(s) - 1)] - s[low])) / 7
+
+
 def waiting_figures(tables, month_start, month_end, loc=None, therapy=False, rules=True):
     """Dashboard figures for one month, by clock and by original referral."""
     js = [j for j in journeys(tables, therapy, rules).values() if loc is None or j.location == loc]
@@ -101,9 +111,16 @@ def waiting_figures(tables, month_start, month_end, loc=None, therapy=False, rul
         m, att = sum(is_missed(a, rules) for a in v), sum(a["outcome"] == "Attended" for a in v)
         return m / (m + att) if m + att else None
 
+    def p95(days):
+        return percentile(days, 0.95) if len(days) >= 20 or not days else "Too few"
+
     def mean_wks(days):
         return sum(days) / len(days) / 7 if days else None
+    seen_clock = [(j.done - j.clock()).days for j in seen]
     return {
+        "median_clock": percentile(on_clock, 0.5), "p95_clock": p95(on_clock),
+        "median_ref": percentile(from_ref, 0.5), "p95_ref": p95(from_ref),
+        "median_seen": percentile(seen_clock, 0.5), "p95_seen": p95(seen_clock),
         "wl_total": n,
         "avg_wait_clock": mean_wks(on_clock), "avg_wait_wks": mean_wks(from_ref),
         "longest_clock": max(on_clock) / 7 if wl else None, "longest_wks": max(from_ref) / 7 if wl else None,

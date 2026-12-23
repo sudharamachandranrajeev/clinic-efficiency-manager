@@ -39,6 +39,12 @@ ON = '{K},">0",ref_location,{C}'   # on the list at the as-at date
 IN_M_APPT = "appt_month,{S},appt_location,{C}"
 IN_M_REF = 'ref_date,">="&{S},ref_date,"<="&{E},ref_location,{C}'
 LOC = "ref_location,{C}"
+# one clinic, or every patient with a clinic typed: the same patients as LOC, for formulas that work on whole columns
+HERE = '(ref_location<>"")*(((sel_crit="*")+(ref_location=sel_crit))>0)'
+SEEN = '((ref_seen_stop>={S})*(ref_seen_stop<={E})*' + HERE + ')'
+FEW = 20                           # below this many patients a 95th percentile only repeats the longest wait
+TOO_FEW = "Too few"
+CAN_BE_TOO_FEW = {"p95_clock", "p95_ref", "p95_seen"}
 ANY = 'ref_location,IF({C}="*","<>|",{C})'      # as LOC, but "All" also counts patients with no clinic typed
 
 # key, header, unit, formula
@@ -65,6 +71,17 @@ METRICS: list[tuple[str, str, str, str]] = [
     ("pct_9wk", "% waiting 9 wks or less (clock)", "pct", 'IF({m:wl_total}=0,"",{m:wl_9}/{m:wl_total})'),
     ("clock_moved", "Waiting, clock has moved", "count",
      'IF({m:wl_52}="","",SUMPRODUCT(ISNUMBER({K})*({K}<>ref_date)*(ref_location<>"")*(((sel_crit="*")+(ref_location=sel_crit))>0)))'),
+    # --- typical and longest waits: the middle patient, and the wait that 95 in 100 fall within ---
+    # AGGREGATE(16,6,...) is PERCENTILE.INC that skips errors: dividing by 0 leaves a patient out. A long wait is an early date.
+    ("median_clock", "Median wait (clock, wks)", "weeks", f'IF({{m:wl_total}}=0,"",({{A}}-AGGREGATE(16,6,{{K}}/({HERE}),0.5))/7)'),
+    ("p95_clock", "95th percentile wait (clock, wks)", "weeks",
+     f'IF({{m:wl_total}}=0,"",IF({{m:wl_total}}<{FEW},"{TOO_FEW}",({{A}}-AGGREGATE(16,6,{{K}}/({HERE}),0.05))/7))'),
+    ("median_ref", "Median wait (from referral, wks)", "weeks", f'IF({{m:wl_total}}=0,"",({{A}}-AGGREGATE(16,6,ref_date/(ISNUMBER({{K}})*{HERE}),0.5))/7)'),
+    ("p95_ref", "95th percentile wait (from referral, wks)", "weeks",
+     f'IF({{m:wl_total}}=0,"",IF({{m:wl_total}}<{FEW},"{TOO_FEW}",({{A}}-AGGREGATE(16,6,ref_date/(ISNUMBER({{K}})*{HERE}),0.05))/7))'),
+    ("median_seen", "Median wait of patients seen (clock, wks)", "weeks", f'IF({{m:first_seen}}=0,"",AGGREGATE(16,6,ref_clock_to_seen/{SEEN},0.5)/7)'),
+    ("p95_seen", "95th percentile wait of patients seen (clock, wks)", "weeks",
+     f'IF({{m:first_seen}}=0,"",IF({{m:first_seen}}<{FEW},"{TOO_FEW}",AGGREGATE(16,6,ref_clock_to_seen/{SEEN},0.95)/7))'),
     # --- flow ---
     ("referrals", "Referrals received", "count", 'COUNTIFS(ref_date,">="&{S},ref_date,"<="&{E},ref_location,{C})'),
     ("first_seen", "New patients seen", "count", 'COUNTIFS(ref_seen_stop,">="&{S},ref_seen_stop,"<="&{E},ref_location,{C})'),
@@ -136,7 +153,7 @@ METRICS: list[tuple[str, str, str, str]] = [
 
 FIRST_METRIC_COL = 5  # E
 CLOCK_COLS = {LAST: ("ref_clock_asat", "ref_target_asat"), PREV: ("ref_clock_prev", "ref_target_prev")}
-CLOCK_ONLY = {m[0] for m in METRICS if "{K}" in m[3]} | {"pct_within_clock", "pct_9wk"}  # blank before the last two months
+CLOCK_ONLY = {m[0] for m in METRICS if "{K}" in m[3]} | {"pct_within_clock", "pct_9wk", "median_seen", "p95_seen"}  # blank before the last two months
 
 TODAY_ONLY = {"reviews_overdue", "review_longest", "no_next_step", "no_update"}                 # report-month row only: always today
 

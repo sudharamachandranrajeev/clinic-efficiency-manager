@@ -82,7 +82,7 @@ def qs(sheet_title: str) -> str:
     return f"'{sheet_title}'" if re.search(r"[^A-Za-z0-9_]", sheet_title) else sheet_title
 
 
-_XLFN = re.compile(r"(?<![\w.])(MINIFS|MAXIFS|IFS|SWITCH|TEXTJOIN|CONCAT)\(")
+_XLFN = re.compile(r"(?<![\w.])(MINIFS|MAXIFS|IFS|SWITCH|TEXTJOIN|CONCAT|AGGREGATE)\(")
 
 
 def put_value(cell, value):

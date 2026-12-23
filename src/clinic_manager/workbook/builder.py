@@ -12,13 +12,14 @@ from .. import __version__
 from ..schema import load_schema
 from . import styles as S
 from .action_list import build_action_list
+from .control import build_control_chart
 from .dashboard import build_dashboard
 from .data_sheets import build_data_sheet, check_room, register_names
 from .metrics import build_calc
 from .other_sheets import build_book_next, build_home, build_kpi_guide
 from .settings_sheet import apply_config, build_lists, build_settings
 
-SHEET_ORDER = ["Home", "Dashboard", "Book Next", "Action List", "Referrals", "Appointments", "Discharges", "Staffing",
+SHEET_ORDER = ["Home", "Dashboard", "Control Chart", "Book Next", "Action List", "Referrals", "Appointments", "Discharges", "Staffing",
                "Settings", "Lists", "KPI Guide", "Calc", "Chart Data"]
 
 TEMPLATE_STAFF = [{"name": "Example Clinician (replace me)", "role": "Senior Clinic Specialist", "band": "7", "wte": 1.0}]
@@ -85,6 +86,7 @@ def build_workbook(out_path: str | Path, tables: dict[str, list[dict]] | None = 
     pos = build_calc(wb, len(staff))
     build_dashboard(wb, wb["Calc"], pos, report_month)
     wb["Dashboard"]["U3"] = clinic_filter
+    build_control_chart(wb)
     build_book_next(wb)
     build_action_list(wb)
     build_home(wb, demo)
@@ -96,6 +98,8 @@ def build_workbook(out_path: str | Path, tables: dict[str, list[dict]] | None = 
         ws.page_setup.paperSize = ws.PAPERSIZE_A4
         ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
         ws.sheet_properties.pageSetUpPr.fitToPage = True
+        if ws.title == "Control Chart":      # one page, so the chart is never cut in two
+            ws.page_setup.orientation, ws.page_setup.fitToHeight = "portrait", 1
         ws.print_title_rows = "4:4" if ws.title in ("Referrals", "Appointments", "Discharges", "Staffing") else None
     wb.active = 0
     for ws in wb.worksheets:

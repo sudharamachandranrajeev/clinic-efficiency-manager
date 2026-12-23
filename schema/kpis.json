@@ -76,6 +76,74 @@
       "why": "How long it would take to see everyone on today's list at current throughput, with no new referrals."
     },
     {
+      "id": "median_wait",
+      "name": "Median wait (weeks)",
+      "group": "Typical & longest waits",
+      "unit": "weeks",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "metric": "median_clock",
+      "definition": "Half of the patients on the list have waited this long or less, on the waiting clock, at the as-at date. This is the median.",
+      "why": "A few very long waits pull an average up. The median shows what a typical patient has faced so far."
+    },
+    {
+      "id": "p95_wait",
+      "name": "95 in 100 wait up to (weeks)",
+      "group": "Typical & longest waits",
+      "unit": "weeks",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "metric": "p95_clock",
+      "definition": "95 in 100 patients on the list have waited this long or less, on the waiting clock, at the as-at date (the 95th percentile). About 1 in 20 have waited longer. Needs 20 patients.",
+      "why": "Shows the long waits without resting on one patient, as the longest wait does. Northern Ireland publishes this figure."
+    },
+    {
+      "id": "median_seen",
+      "name": "Median wait, seen (weeks)",
+      "group": "Typical & longest waits",
+      "unit": "weeks",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "definition": "Half of the patients whose wait ended in the report month had waited this long or less, on the waiting clock. This is the median.",
+      "why": "What a typical patient seen this month had to wait."
+    },
+    {
+      "id": "p95_seen",
+      "name": "95 in 100 seen within (weeks)",
+      "group": "Typical & longest waits",
+      "unit": "weeks",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "definition": "95 in 100 patients whose wait ended in the report month had waited this long or less, on the waiting clock (the 95th percentile). Needs 20 patients.",
+      "why": "Shows how long the longest-waiting patients had waited when they were seen."
+    },
+    {
+      "id": "median_ref",
+      "name": "Median from referral (weeks)",
+      "group": "Typical & longest waits",
+      "unit": "weeks",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "definition": "Half of the patients on the list have waited this many weeks or less from the original referral date.",
+      "why": "The patient's real time since referral, even when the waiting clock has moved."
+    },
+    {
+      "id": "p95_ref",
+      "name": "95 in 100, from referral (weeks)",
+      "group": "Typical & longest waits",
+      "unit": "weeks",
+      "direction": "info",
+      "target": null,
+      "amber": null,
+      "definition": "95 in 100 patients on the list have waited this many weeks or less from the original referral date. Needs 20 patients.",
+      "why": "The long waits as patients have lived them, even when the waiting clock has moved."
+    },
+    {
       "id": "dna_new_rate",
       "name": "Missed, new patients",
       "group": "Northern Ireland waits & missed visits",
